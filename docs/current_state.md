@@ -1,0 +1,304 @@
+# HuDe Current Application Development State
+
+Last updated: 2026-12-11
+
+## Current Summary
+
+HuDe is a Next.js application for WeThinkCode_ students. The repository has
+completed its application foundation, substantial backend feature
+implementation, and initial authenticated user flow. Sign-in, onboarding, and
+dashboard pages are present; the broader feature pages remain future work.
+
+The current application is a single Next.js App Router project with:
+
+- Next.js 16.5.1, React 19.3.1, and TypeScript 5
+- PostgreSQL with Prisma
+- Auth.js/NextAuth OTP credentials
+- Zod request validation
+- Pytest-based Python grading
+- REST-style API route handlers
+- Vitest unit tests
+
+## Completed Development Steps
+
+### 1. Application planning and architecture
+
+- Defined the HuDe application brief and product goals.
+- Documented the recommended Next.js/React/TypeScript architecture.
+- Documented database entities and relationships.
+- Documented the intended API endpoint surface.
+- Added architecture notes under `docs/`.
+
+### 2. Next.js project foundation
+
+- Created the Next.js App Router project.
+- Configured React 19 and strict TypeScript.
+- Configured Tailwind CSS and global styles.
+- Added the root layout and an authentication-aware root redirect.
+- Added project scripts for development, build, lint, tests, type checking, and
+  Prisma operations.
+- Added environment templates and setup documentation.
+- Added Next.js and Prisma configuration.
+
+### 3. Database schema and migration
+
+- Added a PostgreSQL Prisma schema.
+- Added `User`, `Account`, `Session`, `VerificationToken`, `OtpCode`, and
+  `OtpRequestLimit` authentication models.
+- Added `AuthorizationAudit` for recorded authorization decisions.
+- Added `Problem`, `ProblemPass`, and `Submission` models.
+- Added `ContributionLog` for peer-tutor assistance records.
+- Added `ForumPost` and `DiscussionReply` models.
+- Added role, difficulty, submission-status, and contribution-status enums.
+- Added indexes, uniqueness constraints, and foreign-key relationships.
+- Added committed migrations for the initial schema, OTP request limits,
+  authorization controls, and problem-history protection.
+- Added a shared Prisma client using the PostgreSQL adapter.
+
+### 4. Authentication and authorization
+
+- Configured Auth.js with a JWT session strategy and Prisma adapter.
+- Added a credentials provider that accepts a six-digit OTP.
+- Added `@wethinkcode.co.za` domain enforcement.
+- Added OTP hashing, expiry, attempt limits, and consumption tracking.
+- Added automatic user creation/updating after valid OTP verification.
+- Added session helpers for the current user and role checks.
+- Added role types for `STUDENT`, `PEER_TUTOR`, `LEAD_TUTOR`, and `ADMIN`.
+- Added Auth.js GET/POST handlers.
+
+### 5. Request validation
+
+- Added Zod schemas for OTP requests, profile updates, avatar updates,
+  problems, submissions, contributions, forum posts, and forum replies.
+- Added validation for WeThinkCode email domains, required fields, lengths,
+  numeric limits, enums, and CUID identifiers.
+- Added shared JSON parsing, validation-error, and response helpers.
+
+### 6. User profile and avatar APIs
+
+- Implemented `GET /api/me`.
+- Implemented `PATCH /api/me` for allowed profile updates.
+- Implemented `PATCH /api/me/avatar`.
+- Prevented tutor-only avatars from being selected by users without a tutor
+  role.
+- Scoped profile operations to the authenticated user.
+
+### 7. Coding problem APIs
+
+- Implemented `GET /api/problems` with difficulty, text-search, completion,
+  and active-problem filters.
+- Implemented `POST /api/problems` for authorized tutor roles.
+- Implemented `GET /api/problems/[id]`.
+- Implemented `PATCH /api/problems/[id]`.
+- Added problem archive support.
+- Included the current user's submission history on problem detail responses.
+- Kept hidden test code out of public problem selections.
+
+### 8. Isolated Pytest grading service
+
+- Added `runPytest()` behind a dedicated grading service.
+- Creates a temporary grading directory per submission.
+- Writes the submitted solution and hidden test code to isolated files.
+- Runs Python with `-I` and `pytest` in a temporary working directory.
+- Applies a timeout and maximum output buffer.
+- Disables user-site packages and bytecode writes.
+- Returns pass, failure, or error status with score and captured output.
+- Cleans up temporary files after grading.
+
+### 9. Submission and grading APIs
+
+- Implemented `POST /api/problems/[id]/submit`.
+- Creates a submission record before grading.
+- Runs the hidden test suite through the grading service.
+- Stores status, score, stdout, and stderr.
+- Awards problem points only on the first pass for a user/problem pair.
+- Uses a database transaction and `ProblemPass` uniqueness to prevent
+  duplicate point awards.
+- Implemented `GET /api/submissions`.
+- Implemented `GET /api/submissions/[id]`.
+- Restricted submission reads to the owner, with lead-tutor/admin review
+  access.
+
+### 10. Peer-tutor contribution APIs
+
+- Implemented `GET /api/contributions` with role-aware filtering.
+- Implemented `POST /api/contributions` for tutor roles.
+- Validates the assisted student and optional problem.
+- Prevents tutors from logging their own assistance.
+- Creates logs with `PENDING` status.
+- Implemented `PATCH /api/contributions/[id]/verify`.
+- Allows the assisted student or lead-tutor/admin to resolve a log.
+- Prevents repeated resolution.
+- Awards contribution points only once when a log is verified.
+- Stores verifier and verification timestamp.
+
+### 11. Unified leaderboard API
+
+- Implemented `GET /api/leaderboard`.
+- Supports role and timeframe filters.
+- Combines first-pass problem points and verified contribution points.
+- Supports all-time, seven-day, and thirty-day views.
+- Ranks users by points.
+
+### 12. Discussion forum APIs
+
+- Implemented public forum post listing and search.
+- Implemented authenticated post creation.
+- Added problem-linked forum posts.
+- Implemented single-post retrieval with ordered replies.
+- Implemented post edit and delete for authors, lead tutors, and admins.
+- Implemented reply creation.
+- Implemented reply edit and delete for authors, lead tutors, and admins.
+- Added hint-oriented nudges when content contains code blocks or answer-style
+  headings.
+- Added cascading database deletion for replies when a post is deleted.
+
+### 13. Test coverage
+
+- Added Vitest tests for the grading service.
+- Added tests for forum nudges.
+- Added tests for OTP domain validation, profile-update validation, and problem
+  input validation.
+- Added npm test support.
+
+### 14. Database operations workflow
+
+- Added Prisma 7 migration deployment, status, reset, and seed scripts.
+- Configured the development seed through `prisma.config.ts`.
+- Added an idempotent development seed for users, a problem, a problem pass,
+  a verified contribution, and forum content.
+- Added runtime `DATABASE_URL` validation.
+- Added a database health check route at `GET /api/health/database`.
+- Added a dedicated `DATABASE_URL_TEST` integration-test workflow.
+- Added database operation documentation and README command references.
+
+### 15. Authentication and onboarding flow
+
+- Extracted OTP verification into a testable authentication service.
+- Made OTP consumption conditional and atomic so concurrent verification
+  requests cannot reuse the same code.
+- Added database-backed per-email and per-IP OTP request limits.
+- Added a two-step sign-in page with OTP request and verification forms.
+- Added server actions for OTP delivery and credentials sign-in.
+- Added a protected onboarding page for display name and avatar selection.
+- Added a protected dashboard page and server-side sign-out action.
+- Added server-side session guards for authenticated pages.
+- Refreshes the JWT role from the database on session callbacks.
+- Added a trusted `ADMIN` role-management API.
+- Added a one-time administrator bootstrap command.
+- Added focused authentication and validation tests.
+
+### 16. Input validation workflow
+
+- Added shared CUID route parameter schemas.
+- Added shared query schemas for problem, submission, contribution, leaderboard,
+  and forum filters.
+- Added common JSON, query, and route-param parsing helpers.
+- Converted API JSON schemas to strict Zod objects so unknown fields are
+  rejected.
+- Refactored API route handlers to validate JSON, route IDs, and query filters
+  before database access.
+- Preserved submission-limit behavior: missing limits default to 50, numeric
+  values are clamped to 1–100, and malformed values return `400`.
+- Rejects duplicate query keys instead of selecting a silent last value.
+- Added focused parameter, query, malformed-JSON, and unknown-field tests.
+
+### 17. Authorization controls
+
+- Added typed API authorization helpers for session, role, ownership, and
+  owner-or-reviewer checks.
+- Refactored protected route handlers to use shared authorization behavior.
+- Added `sessionVersion` to users and JWT session validation.
+- Existing JWT sessions are invalidated when the database session version no
+  longer matches.
+- Added atomic administrator-role updates with a PostgreSQL advisory lock.
+- Added last-administrator protection inside the role-update transaction.
+- Added authorization audit storage for role changes.
+- Added focused authorization and session-version tests.
+
+### 18. Core business-rule services
+
+- Extracted first-pass point awards into a transactional submission service.
+- Added explicit submission state-transition validation.
+- Extracted contribution resolution into a transactional service.
+- Preserved verify-only behavior for assisted students; lead tutors/admins may
+  verify or reject.
+- Added typed domain errors for invalid state, missing resources, conflicts,
+  and forbidden operations.
+- Extracted leaderboard calculation into a service.
+- Time-based leaderboards now use `ProblemPass.createdAt` and stored
+  `pointsAwarded` values.
+- Verified contribution rankings now use stored `pointsAwarded` values.
+- Changed problem submission/pass foreign keys to `RESTRICT` so problem
+  history cannot be deleted through the database.
+- Added focused first-pass, contribution-resolution, state-transition, and
+  historical-leaderboard tests.
+
+### 19. Centralized error handling
+
+- Added a shared typed `AppError` hierarchy for authentication, authorization,
+  validation, domain, rate-limit, and dependency failures.
+- Added a shared API error mapper and route-handler wrapper.
+- Added stable machine-readable error codes to API error responses.
+- Added generic `500` responses for unexpected failures and safe server-side
+  logging with request IDs.
+- Classified database connection failures as `503` and known Prisma conflicts
+  or missing records as `409` or `404`.
+- Preserved invalid-OTP versus infrastructure-failure behavior during
+  credentials authentication.
+- Refactored API routes to use centralized error handling.
+- Added focused mapper and OTP error-classification tests.
+- Added route-handler operation tests covering the documented API endpoint
+  surface.
+
+## Implemented API Surface
+
+| Area | Routes |
+| --- | --- |
+| Authentication | `POST /api/auth/otp/request`, `/api/auth/[...nextauth]` |
+| Admin roles | `PATCH /api/admin/users/[id]/role` |
+| Health | `GET /api/health/database` |
+| Profile | `GET /api/me`, `PATCH /api/me`, `PATCH /api/me/avatar` |
+| Problems | `GET /api/problems`, `POST /api/problems`, `GET /api/problems/[id]`, `PATCH /api/problems/[id]` |
+| Grading | `POST /api/problems/[id]/submit` |
+| Submissions | `GET /api/submissions`, `GET /api/submissions/[id]` |
+| Contributions | `GET /api/contributions`, `POST /api/contributions`, `PATCH /api/contributions/[id]/verify` |
+| Leaderboard | `GET /api/leaderboard` |
+| Forum | `GET /api/forum/posts`, `POST /api/forum/posts`, `GET /api/forum/posts/[id]`, `PATCH /api/forum/posts/[id]`, `DELETE /api/forum/posts/[id]`, `POST /api/forum/posts/[id]/replies`, `PATCH /api/forum/posts/[id]/replies/[replyId]`, `DELETE /api/forum/posts/[id]/replies/[replyId]` |
+
+## Current Limitations and Remaining Work
+
+- The sign-in, onboarding, and dashboard flows are implemented, but problem,
+  submission, contribution, leaderboard, and forum UI pages remain to be
+  built.
+- OTP delivery is only wired through an optional webhook; no production email
+  provider is configured.
+- Grading currently executes a local Python/Pytest process. The architecture
+  is isolated behind a service, but container/worker isolation is still
+  future work.
+- Database migrations require a configured PostgreSQL database.
+- The repository has no end-to-end or route-handler test suite.
+- Production OTP delivery, deployment monitoring, and broader operational
+  hardening still require configuration.
+
+## Development Status
+
+The backend foundation, core API feature flows, and initial authenticated
+frontend flow are implemented. The next major development phase is to build
+the feature-facing pages and wire them to the existing API routes, followed by
+end-to-end testing and production hardening.
+
+## Backend Feature Approval Checklist
+
+Before approving a backend feature, check:
+
+- [x] Does the endpoint perform the correct operation?
+- [x] Is incoming data validated?
+- [ ] Are required fields checked?
+- [ ] Are database errors handled?
+- [ ] Are appropriate HTTP status codes returned?
+- [ ] Is authentication enforced where required?
+- [ ] Is user ownership verified?
+- [ ] Are sensitive fields excluded from responses?
+- [ ] Are automated tests included?
+- [ ] Do the tests pass?
