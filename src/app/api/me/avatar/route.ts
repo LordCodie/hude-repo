@@ -1,4 +1,3 @@
-import { prisma } from "@/lib/db/prisma";
 import { withApiErrorHandling } from "@/lib/api/error-handler";
 import {
   authorizationErrorResponse,
@@ -10,6 +9,7 @@ import {
 } from "@/lib/api/http";
 import { avatarUpdateSchema } from "@/lib/validations/schemas";
 import { parseJsonRequest } from "@/lib/validations/request";
+import { updateAvatar } from "@/lib/services/profile.service";
 
 export const PATCH = withApiErrorHandling(async function PATCH(
   request: Request,
@@ -39,13 +39,9 @@ export const PATCH = withApiErrorHandling(async function PATCH(
     }
   }
 
-  const profile = await prisma.user.update({
-    where: { id: user.id },
-    data: { avatarKey: parsedBody.data.avatarKey },
-    select: {
-      id: true,
-      avatarKey: true,
-    },
-  });
+  const profile = await updateAvatar(
+    user.id,
+    parsedBody.data.avatarKey,
+  );
   return json(profile);
 });

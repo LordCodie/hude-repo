@@ -1,0 +1,369 @@
+# Pages State
+
+Use this document to track the implementation and approval of each HuDe page.
+
+## Existing Pages
+
+### `/sign-in`
+
+#### The user should be able to
+
+- Request a six-digit OTP with a `@wethinkcode.co.za` email.
+- Enter the OTP and sign in.
+- See clear validation, rate-limit, and delivery-error messages.
+- Continue to onboarding or the dashboard after authentication.
+
+#### Include
+
+- OTP request form.
+- OTP verification form.
+- Loading and disabled states.
+- Server-action error messages.
+- Redirect handling for authenticated users.
+
+### `/onboarding`
+
+#### The user should be able to
+
+- Choose a display name.
+- Choose an avatar allowed by their role.
+- Complete onboarding.
+- Continue to the dashboard.
+
+#### Include
+
+- Authenticated-page guard.
+- Display-name and avatar validation.
+- Role-aware avatar choices.
+- Loading and error states.
+- Redirect when onboarding is already complete.
+
+### `/dashboard`
+
+#### The user should be able to
+
+- View their name, role, and points.
+- Navigate to the available feature pages.
+- Sign out.
+
+#### Include
+
+- Authenticated-page guard.
+- Redirect to onboarding when setup is incomplete.
+- Role-aware navigation.
+- Current-user summary.
+- Sign-out action.
+
+### `/`
+
+#### The user should be able to
+
+- Be redirected to sign-in when unauthenticated.
+- Be redirected to onboarding when setup is incomplete.
+- Be redirected to the dashboard when setup is complete.
+
+#### Include
+
+- Authentication-aware redirect.
+- Profile onboarding-status lookup.
+- Safe handling when the current user is missing.
+
+## Core Student Pages
+
+### `/problems`
+
+#### The user should be able to
+
+- Browse coding problems.
+- Filter problems by difficulty.
+- Search by title or description.
+- Filter by completed or incomplete status.
+- Open a problem to view details and submit a solution.
+
+#### Include
+
+- `GET /api/problems`.
+- Difficulty, search, and completion filters.
+- Empty, loading, and error states.
+- Public access for general problem browsing.
+- Authentication-required behavior for completion filters.
+
+### `/problems/[id]`
+
+#### The user should be able to
+
+- Read the problem description and starter code.
+- View point value and difficulty.
+- Review their submission history for the problem.
+- Submit code and view the grading result.
+
+#### Include
+
+- `GET /api/problems/[id]`.
+- `POST /api/problems/[id]/submit`.
+- Code editor or text area.
+- Submission status, score, stdout, and stderr.
+- Loading, validation, and grading-error states.
+- Hidden test code excluded from the page.
+
+### `/submissions`
+
+#### The user should be able to
+
+- View their submission history.
+- Filter or limit displayed submissions.
+- Open an individual submission.
+
+#### Include
+
+- `GET /api/submissions`.
+- Submission status, score, timestamp, and problem title.
+- Empty, loading, and error states.
+- User-scoped data.
+- Reviewer access when the current role permits it.
+
+### `/submissions/[id]`
+
+#### The user should be able to
+
+- View submission status and score.
+- Review submitted code.
+- Read stdout and stderr.
+- Navigate to the related problem.
+
+#### Include
+
+- `GET /api/submissions/[id]`.
+- Ownership or reviewer authorization.
+- Problem details.
+- Safe handling of missing submissions.
+- Sensitive fields excluded from the response.
+
+### `/leaderboard`
+
+#### The user should be able to
+
+- View ranked users.
+- Filter by role.
+- Filter by all-time, seven-day, or thirty-day timeframe.
+- Understand how points are earned.
+
+#### Include
+
+- `GET /api/leaderboard`.
+- Role and timeframe filters.
+- Rank, name, role, and points.
+- Empty, loading, and error states.
+- Correct first-pass and verified-contribution scoring.
+
+### `/profile`
+
+#### The user should be able to
+
+- View their profile details.
+- Update their display name.
+- Update their avatar.
+- See their current role and points.
+
+#### Include
+
+- `GET /api/me`.
+- `PATCH /api/me`.
+- `PATCH /api/me/avatar`.
+- Authenticated-page guard.
+- Role-aware avatar choices.
+- Loading, validation, and save-error states.
+- Sensitive fields excluded from responses.
+
+## Tutor Pages
+
+### `/problems/new`
+
+#### The user should be able to
+
+- Create a coding problem.
+- Provide title, description, starter code, hidden tests, difficulty, and points.
+- Submit the problem for use by students.
+
+#### Include
+
+- `POST /api/problems`.
+- Tutor, lead-tutor, or administrator authorization.
+- Zod-aligned form validation.
+- Loading and error states.
+- Redirect to the created problem after success.
+
+### `/problems/[id]/edit`
+
+#### The user should be able to
+
+- Update problem details.
+- Archive a problem.
+- Preserve submission history.
+
+#### Include
+
+- `GET /api/problems/[id]`.
+- `PATCH /api/problems/[id]`.
+- Tutor, lead-tutor, or administrator authorization.
+- Existing-value loading.
+- Validation and save-error states.
+- Archive confirmation.
+
+### `/contributions/new`
+
+#### The user should be able to
+
+- Log tutoring assistance.
+- Select or enter the assisted student.
+- Link an optional problem.
+- Enter duration, summary, and optional proof.
+- Submit a log with `PENDING` status.
+
+#### Include
+
+- `POST /api/contributions`.
+- Tutor, lead-tutor, or administrator authorization.
+- Student and optional problem validation.
+- Prevent logging assistance for themselves.
+- Loading and error states.
+- Redirect or success feedback after creation.
+
+### `/contributions`
+
+#### The user should be able to
+
+- View contribution logs relevant to their role.
+- Filter by tutor, student, problem, or status.
+- Verify or reject logs where permitted.
+
+#### Include
+
+- `GET /api/contributions`.
+- `PATCH /api/contributions/[id]/verify`.
+- Role-aware visibility.
+- `PENDING`, `VERIFIED`, and `REJECTED` states.
+- Ownership and reviewer authorization.
+- Loading, empty, and error states.
+
+## Forum Pages
+
+### `/forum`
+
+#### The user should be able to
+
+- Browse forum posts.
+- Search by title or content.
+- Filter by linked problem.
+- Open a post or create a new post.
+
+#### Include
+
+- `GET /api/forum/posts`.
+- Search and problem filters.
+- Reply counts.
+- Empty, loading, and error states.
+- Public read access.
+
+### `/forum/new`
+
+#### The user should be able to
+
+- Create a general or problem-linked forum post.
+- Enter a title and content.
+- Receive hint-oriented nudges where appropriate.
+
+#### Include
+
+- `POST /api/forum/posts`.
+- Authenticated-page guard.
+- Optional problem selection.
+- Validation and error states.
+- Redirect to the created post.
+- Hint nudges returned by the API.
+
+### `/forum/[id]`
+
+#### The user should be able to
+
+- Read a forum post.
+- Read ordered replies.
+- Add a reply.
+- Edit or delete their own post or reply where permitted.
+
+#### Include
+
+- `GET /api/forum/posts/[id]`.
+- `POST /api/forum/posts/[id]/replies`.
+- Authenticated reply creation.
+- Ownership and moderator actions.
+- Hint nudges.
+- Loading, empty, and error states.
+
+### `/forum/[id]/edit`
+
+#### The user should be able to
+
+- Edit their own forum post.
+- Delete their own forum post where permitted.
+
+#### Include
+
+- `GET /api/forum/posts/[id]`.
+- `PATCH /api/forum/posts/[id]`.
+- `DELETE /api/forum/posts/[id]`.
+- Ownership or moderator authorization.
+- Existing-value loading.
+- Confirmation before deletion.
+- Validation and error states.
+
+### `/forum/[id]/replies/[replyId]/edit`
+
+#### The user should be able to
+
+- Edit their own reply.
+- Delete their own reply where permitted.
+
+#### Include
+
+- `PATCH /api/forum/posts/[id]/replies/[replyId]`.
+- `DELETE /api/forum/posts/[id]/replies/[replyId]`.
+- Ownership or moderator authorization.
+- Existing-value loading.
+- Confirmation before deletion.
+- Validation and error states.
+
+## Administrator Pages
+
+### `/admin/users/[id]/role`
+
+#### The user should be able to
+
+- View the selected user’s current role.
+- Assign a valid role.
+- Receive feedback when the change is not allowed.
+
+#### Include
+
+- `PATCH /api/admin/users/[id]/role`.
+- Administrator authorization.
+- Role-selection validation.
+- Last-administrator protection.
+- Prevent changing their own role.
+- Loading, confirmation, and error states.
+
+### `/admin`
+
+#### The user should be able to
+
+- Access administrator-only controls.
+- Find a user whose role needs updating.
+- Navigate to role-management actions.
+
+#### Include
+
+- Administrator-page guard.
+- User search or list capability.
+- Links to `/admin/users/[id]/role`.
+- Empty, loading, and error states.
+- A backend user-list or user-search endpoint if it is added.

@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { prisma } from "../db/prisma";
+import { runPytest } from "./grading.service";
 import {
   ResourceConflictError,
   ResourceNotFoundError,
@@ -110,6 +111,26 @@ export async function createSubmission(
     },
   });
   return { problem, submission };
+}
+
+export async function submitProblem(
+  userId: string,
+  problemId: string,
+  code: string,
+) {
+  const { problem, submission } = await createSubmission(
+    userId,
+    problemId,
+    code,
+  );
+  const result = await runPytest(code, problem.hiddenTestCode);
+  return saveGradingResult(
+    submission.id,
+    userId,
+    problem.id,
+    problem.pointValue,
+    result,
+  );
 }
 
 export function assertSubmissionState(

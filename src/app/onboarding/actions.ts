@@ -27,10 +27,18 @@ export async function completeOnboardingAction(
     redirect("/sign-in");
   }
 
-  const profile = await prisma.user.findUnique({
-    where: { id: sessionUser.id },
-    select: { role: true },
-  });
+  let profile;
+  try {
+    profile = await prisma.user.findUnique({
+      where: { id: sessionUser.id },
+      select: { role: true },
+    });
+  } catch (error) {
+    console.error("Onboarding profile lookup failed", error);
+    return {
+      error: "We could not load your profile. Please try again.",
+    };
+  }
   if (!profile) {
     redirect("/sign-in");
   }
@@ -46,14 +54,21 @@ export async function completeOnboardingAction(
     return { error: "Tutor avatars require a tutor role." };
   }
 
-  await prisma.user.update({
-    where: { id: sessionUser.id },
-    data: {
-      name: parsed.data.name,
-      avatarKey: parsed.data.avatarKey,
-      onboardingComplete: true,
-    },
-  });
+  try {
+    await prisma.user.update({
+      where: { id: sessionUser.id },
+      data: {
+        name: parsed.data.name,
+        avatarKey: parsed.data.avatarKey,
+        onboardingComplete: true,
+      },
+    });
+  } catch (error) {
+    console.error("Onboarding update failed", error);
+    return {
+      error: "We could not save your profile. Please try again.",
+    };
+  }
 
   redirect("/dashboard");
 }

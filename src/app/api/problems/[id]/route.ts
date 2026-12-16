@@ -1,4 +1,3 @@
-import { prisma } from "@/lib/db/prisma";
 import { withApiErrorHandling } from "@/lib/api/error-handler";
 import { getSessionUser } from "@/lib/auth/session";
 import {
@@ -16,19 +15,8 @@ import {
   parseParamsRequest,
 } from "@/lib/validations/request";
 import { idParamSchema } from "@/lib/validations/params";
-
-const publicProblemSelect = {
-  id: true,
-  title: true,
-  description: true,
-  starterCode: true,
-  difficulty: true,
-  pointValue: true,
-  archived: true,
-  creatorId: true,
-  createdAt: true,
-  updatedAt: true,
-} as const;
+import { getProblemDetail } from "@/lib/services/problem.service";
+import { updateProblem } from "@/lib/services/problem-update.service";
 
 export const GET = withApiErrorHandling(async function GET(
   _request: Request,
@@ -43,24 +31,7 @@ export const GET = withApiErrorHandling(async function GET(
   }
   const { id } = parsedParams.data;
   const user = await getSessionUser();
-  const problem = await prisma.problem.findUnique({
-    where: { id },
-    select: {
-      ...publicProblemSelect,
-      submissions: user
-        ? {
-            where: { userId: user.id },
-            select: {
-              id: true,
-              status: true,
-              score: true,
-              createdAt: true,
-            },
-            orderBy: { createdAt: "desc" },
-          }
-        : false,
-    },
-  });
+  const problem = await getProblemDetail(id, user?.id);
 
   if (!problem) {
     return errorResponse("Problem not found", 404);
@@ -96,18 +67,6 @@ export const PATCH = withApiErrorHandling(async function PATCH(
     return parsedBody.response;
   }
 
-  const existing = await prisma.problem.findUnique({
-    where: { id },
-    select: { id: true },
-  });
-  if (!existing) {
-    return errorResponse("Problem not found", 404);
-  }
-
-  const problem = await prisma.problem.update({
-    where: { id },
-    data: parsedBody.data,
-    select: publicProblemSelect,
-  });
+  const problem = await updateProblem(id, parsedBody.data);
   return json(problem);
 });

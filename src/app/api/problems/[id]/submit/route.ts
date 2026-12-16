@@ -6,10 +6,8 @@ import { withApiErrorHandling } from "@/lib/api/error-handler";
 import {
   json,
 } from "@/lib/api/http";
-import { runPytest } from "@/lib/services/grading.service";
 import {
-  createSubmission,
-  saveGradingResult,
+  submitProblem,
 } from "@/lib/services/submission.service";
 import {
   parseJsonRequest,
@@ -45,22 +43,10 @@ export const POST = withApiErrorHandling(async function POST(
     return parsedBody.response;
   }
 
-  const { problem, submission } = await createSubmission(
+  const updated = await submitProblem(
     user.id,
     id,
     parsedBody.data.code,
-  );
-
-  const result = await runPytest(
-    parsedBody.data.code,
-    problem.hiddenTestCode,
-  );
-  const updated = await saveGradingResult(
-    submission.id,
-    user.id,
-    problem.id,
-    problem.pointValue,
-    result,
   );
 
   return json({

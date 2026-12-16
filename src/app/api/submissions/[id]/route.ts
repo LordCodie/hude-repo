@@ -1,15 +1,14 @@
-import { prisma } from "@/lib/db/prisma";
 import { withApiErrorHandling } from "@/lib/api/error-handler";
 import {
   authorizationErrorResponse,
-  requireApiOwnerOrRole,
   requireApiSessionUser,
 } from "@/lib/auth/authorization";
-import { errorResponse, json } from "@/lib/api/http";
+import { json } from "@/lib/api/http";
 import {
   parseParamsRequest,
 } from "@/lib/validations/request";
 import { idParamSchema } from "@/lib/validations/params";
+import { getSubmissionDetail } from "@/lib/services/submission-detail.service";
 
 export const GET = withApiErrorHandling(async function GET(
   _request: Request,
@@ -30,34 +29,11 @@ export const GET = withApiErrorHandling(async function GET(
     return parsedParams.response;
   }
   const { id } = parsedParams.data;
-  const submission = await prisma.submission.findUnique({
-    where: { id },
-    select: {
-      id: true,
-      userId: true,
-      code: true,
-      status: true,
-      score: true,
-      stdout: true,
-      stderr: true,
-      createdAt: true,
-      problem: {
-        select: { id: true, title: true },
-      },
-    },
-  });
-
-  if (!submission) {
-    return errorResponse("Submission not found", 404);
-  }
-  try {
-    requireApiOwnerOrRole(user, submission.userId, [
-      "LEAD_TUTOR",
-      "ADMIN",
-    ]);
-  } catch (error) {
-    return authorizationErrorResponse(error);
-  }
-
+  const reviewer = user.role === "LEAD_TUTOR" || user.role === "ADMIN";
+  const submission = await getSubmissionDetail(
+    id,
+    user.id,
+    reviewer,
+  );
   return json(submission);
 });

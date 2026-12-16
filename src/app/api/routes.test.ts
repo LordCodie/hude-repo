@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Prisma } from "@prisma/client";
 
 const sessionMock = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
@@ -53,6 +54,7 @@ const serviceMock = vi.hoisted(() => ({
   requestOtp: vi.fn(),
   createSubmission: vi.fn(),
   saveGradingResult: vi.fn(),
+  submitProblem: vi.fn(),
   runPytest: vi.fn(),
   resolveContribution: vi.fn(),
   calculateLeaderboard: vi.fn(),
@@ -67,6 +69,7 @@ vi.mock("@/lib/auth/otp.service", () => ({
 vi.mock("@/lib/services/submission.service", () => ({
   createSubmission: serviceMock.createSubmission,
   saveGradingResult: serviceMock.saveGradingResult,
+  submitProblem: serviceMock.submitProblem,
 }));
 vi.mock("@/lib/services/grading.service", () => ({
   runPytest: serviceMock.runPytest,
@@ -204,6 +207,153 @@ describe("API endpoint operations", () => {
     expect(serviceMock.requestOtp).not.toHaveBeenCalled();
   });
 
+  it("returns 401 for an unauthenticated profile request", async () => {
+    sessionMock.getSessionUser.mockResolvedValue(null);
+
+    const response = await profile();
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "UNAUTHENTICATED",
+    });
+  });
+
+  it.each([
+    [
+      "profile update",
+      () =>
+        profileUpdate(
+          request("/api/me", "PATCH", { name: "Updated" }),
+        ),
+    ],
+    [
+      "avatar update",
+      () =>
+        avatarUpdate(
+          request("/api/me/avatar", "PATCH", {
+            avatarKey: "student-1",
+          }),
+        ),
+    ],
+    [
+      "submission list",
+      () => submissionList(request("/api/submissions")),
+    ],
+    [
+      "submission detail",
+      () =>
+        submissionDetail(
+          request(`/api/submissions/${otherId}`),
+          context({ id: otherId }),
+        ),
+    ],
+    [
+      "contribution create",
+      () =>
+        contributionCreate(
+          request("/api/contributions", "POST", {
+            studentId: otherId,
+            durationMinutes: 30,
+            summary: "Helped with a coding problem.",
+          }),
+        ),
+    ],
+    [
+      "contribution verify",
+      () =>
+        contributionVerify(
+          request(`/api/contributions/${id}/verify`, "PATCH", {
+            status: "VERIFIED",
+          }),
+          context({ id }),
+        ),
+    ],
+    [
+      "problem submit",
+      () =>
+        problemSubmit(
+          request(`/api/problems/${id}/submit`, "POST", {
+            code: "def add(a, b): return a + b",
+          }),
+          context({ id }),
+        ),
+    ],
+    [
+      "forum post create",
+      () =>
+        forumPostCreate(
+          request("/api/forum/posts", "POST", {
+            title: "How should I approach this?",
+            content: "Can someone explain the approach?",
+          }),
+        ),
+    ],
+    [
+      "forum reply create",
+      () =>
+        forumReplyCreate(
+          request(`/api/forum/posts/${id}/replies`, "POST", {
+            content: "Consider the base case.",
+          }),
+          context({ id }),
+        ),
+    ],
+  ])(
+    "requires authentication for %s",
+    async (_name, invoke) => {
+      sessionMock.getSessionUser.mockResolvedValue(null);
+
+      const response = await invoke();
+
+      expect(response.status).toBe(401);
+      await expect(response.json()).resolves.toMatchObject({
+        code: "UNAUTHENTICATED",
+      });
+    },
+  );
+
+  it("allows public problem and forum reads without a session", async () => {
+    sessionMock.getSessionUser.mockResolvedValue(null);
+    prismaMock.problem.findMany.mockResolvedValue([]);
+    prismaMock.forumPost.findMany.mockResolvedValue([]);
+
+    const problemResponse = await problemList(
+      request("/api/problems"),
+    );
+    const forumResponse = await forumPostList(
+      request("/api/forum/posts"),
+    );
+
+    expect(problemResponse.status).toBe(200);
+    expect(forumResponse.status).toBe(200);
+  });
+
+  it("returns 403 for a forbidden profile operation", async () => {
+    sessionMock.getSessionUser.mockResolvedValue({
+      ...student,
+      role: "STUDENT",
+    });
+    prismaMock.problem.findUnique.mockResolvedValue({ id });
+
+    const response = await problemUpdate(
+      request(`/api/problems/${id}`, "PATCH", { archived: true }),
+      context({ id }),
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
+  it("rejects an OTP request with a missing email", async () => {
+    const response = await otpRequest(
+      request("/api/auth/otp/request", "POST", {}),
+    );
+    await expectBadRequest(response);
+    expect(serviceMock.requestOtp).not.toHaveBeenCalled();
+  });
+
   it("reads the current profile", async () => {
     prismaMock.user.findUnique.mockResolvedValue({
       id,
@@ -217,6 +367,31 @@ describe("API endpoint operations", () => {
     const response = await profile();
     await expectOk(response);
     expect(prismaMock.user.findUnique).toHaveBeenCalled();
+  });
+
+  it("excludes internal fields from profile responses", async () => {
+    prismaMock.user.findUnique.mockResolvedValue({
+      id,
+      name: "Student",
+      email: student.email,
+      role: "STUDENT",
+      avatarKey: null,
+      points: 0,
+      onboardingComplete: true,
+      sessionVersion: 99,
+      emailVerified: new Date(),
+      passPoints: 10,
+      contributionPoints: 20,
+    });
+
+    const response = await profile();
+
+    await expectOk(response);
+    const call = prismaMock.user.findUnique.mock.calls[0]?.[0];
+    expect(call.select).not.toHaveProperty("sessionVersion");
+    expect(call.select).not.toHaveProperty("emailVerified");
+    expect(call.select).not.toHaveProperty("passPoints");
+    expect(call.select).not.toHaveProperty("contributionPoints");
   });
 
   it("updates the current profile", async () => {
@@ -247,6 +422,14 @@ describe("API endpoint operations", () => {
     expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
+  it("rejects an empty profile update", async () => {
+    const response = await profileUpdate(
+      request("/api/me", "PATCH", {}),
+    );
+    await expectBadRequest(response);
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
+  });
+
   it("updates the current avatar", async () => {
     prismaMock.user.update.mockResolvedValue({
       id,
@@ -266,6 +449,24 @@ describe("API endpoint operations", () => {
     const response = await problemList(request("/api/problems"));
     await expectOk(response);
     expect(prismaMock.problem.findMany).toHaveBeenCalled();
+  });
+
+  it("handles a database unavailable error when listing problems", async () => {
+    prismaMock.problem.findMany.mockRejectedValue(
+      new Prisma.PrismaClientInitializationError(
+        "private database connection details",
+        "7.10.1",
+        "retry",
+      ),
+    );
+
+    const response = await problemList(request("/api/problems"));
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      error: "Service temporarily unavailable",
+      code: "DEPENDENCY_UNAVAILABLE",
+    });
   });
 
   it("rejects invalid problem query values", async () => {
@@ -315,6 +516,21 @@ describe("API endpoint operations", () => {
     expect(prismaMock.problem.create).toHaveBeenCalled();
   });
 
+  it("rejects a problem with missing required fields", async () => {
+    sessionMock.getSessionUser.mockResolvedValue({
+      ...student,
+      role: "PEER_TUTOR",
+    });
+    const response = await problemCreate(
+      request("/api/problems", "POST", {
+        title: "Add numbers",
+        description: "Implement addition.",
+      }),
+    );
+    await expectBadRequest(response);
+    expect(prismaMock.problem.create).not.toHaveBeenCalled();
+  });
+
   it("reads a problem", async () => {
     prismaMock.problem.findUnique.mockResolvedValue({
       id,
@@ -335,6 +551,32 @@ describe("API endpoint operations", () => {
     );
     await expectOk(response);
     expect(prismaMock.problem.findUnique).toHaveBeenCalled();
+  });
+
+  it("excludes hidden tests from problem responses", async () => {
+    prismaMock.problem.findUnique.mockResolvedValue({
+      id,
+      title: "Add numbers",
+      description: "Implement addition.",
+      starterCode: "",
+      difficulty: "EASY",
+      pointValue: 10,
+      archived: false,
+      creatorId: id,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      hiddenTestCode: "private test code",
+      submissions: [],
+    });
+
+    const response = await problemDetail(
+      request(`/api/problems/${id}`),
+      context({ id }),
+    );
+
+    await expectOk(response);
+    const call = prismaMock.problem.findUnique.mock.calls[0]?.[0];
+    expect(call.select).not.toHaveProperty("hiddenTestCode");
   });
 
   it("rejects malformed problem route IDs", async () => {
@@ -362,21 +604,7 @@ describe("API endpoint operations", () => {
   });
 
   it("submits a solution for grading", async () => {
-    serviceMock.createSubmission.mockResolvedValue({
-      problem: {
-        id,
-        pointValue: 10,
-        hiddenTestCode: "test",
-      },
-      submission: { id: otherId },
-    });
-    serviceMock.runPytest.mockResolvedValue({
-      status: "PASSED",
-      score: 100,
-      stdout: "1 passed",
-      stderr: "",
-    });
-    serviceMock.saveGradingResult.mockResolvedValue({
+    serviceMock.submitProblem.mockResolvedValue({
       id: otherId,
       status: "PASSED",
       score: 100,
@@ -390,8 +618,7 @@ describe("API endpoint operations", () => {
       context({ id }),
     );
     await expectOk(response);
-    expect(serviceMock.runPytest).toHaveBeenCalled();
-    expect(serviceMock.saveGradingResult).toHaveBeenCalled();
+    expect(serviceMock.submitProblem).toHaveBeenCalled();
   });
 
   it("rejects invalid submission code", async () => {
@@ -402,8 +629,16 @@ describe("API endpoint operations", () => {
       context({ id }),
     );
     await expectBadRequest(response);
+    expect(serviceMock.submitProblem).not.toHaveBeenCalled();
+  });
+
+  it("rejects a submission with missing code", async () => {
+    const response = await problemSubmit(
+      request(`/api/problems/${id}/submit`, "POST", {}),
+      context({ id }),
+    );
+    await expectBadRequest(response);
     expect(serviceMock.createSubmission).not.toHaveBeenCalled();
-    expect(serviceMock.runPytest).not.toHaveBeenCalled();
   });
 
   it("lists submissions", async () => {
@@ -433,6 +668,57 @@ describe("API endpoint operations", () => {
     expect(prismaMock.submission.findUnique).toHaveBeenCalled();
   });
 
+  it("does not expose submission user or internal fields", async () => {
+    prismaMock.submission.findUnique.mockResolvedValue({
+      id: otherId,
+      userId: id,
+      code: "print('ok')",
+      status: "PASSED",
+      score: 100,
+      stdout: "1 passed",
+      stderr: null,
+      createdAt: new Date(),
+      problem: { id, title: "Add numbers" },
+      sessionVersion: 99,
+    });
+
+    const response = await submissionDetail(
+      request(`/api/submissions/${otherId}`),
+      context({ id: otherId }),
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).not.toHaveProperty("userId");
+    const call = prismaMock.submission.findUnique.mock.calls[0]?.[0];
+    expect(call.select).toHaveProperty("userId", true);
+    expect(call.select).not.toHaveProperty("sessionVersion");
+  });
+
+  it("rejects reading another user's submission", async () => {
+    prismaMock.submission.findUnique.mockResolvedValue({
+      id: otherId,
+      userId: otherId,
+      code: "print('private')",
+      status: "PASSED",
+      score: 100,
+      stdout: "1 passed",
+      stderr: null,
+      createdAt: new Date(),
+      problem: { id, title: "Add numbers" },
+    });
+
+    const response = await submissionDetail(
+      request(`/api/submissions/${otherId}`),
+      context({ id: otherId }),
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "FORBIDDEN",
+    });
+  });
+
   it("lists contribution logs", async () => {
     prismaMock.contributionLog.findMany.mockResolvedValue([]);
     const response = await contributionList(
@@ -440,6 +726,48 @@ describe("API endpoint operations", () => {
     );
     await expectOk(response);
     expect(prismaMock.contributionLog.findMany).toHaveBeenCalled();
+  });
+
+  it("excludes internal contribution fields", async () => {
+    prismaMock.contributionLog.findMany.mockResolvedValue([
+      {
+        id,
+        tutorId: id,
+        studentId: id,
+        problemId: null,
+        durationMinutes: 30,
+        summary: "Helped.",
+        proof: null,
+        status: "PENDING",
+        verifierId: null,
+        verifiedAt: null,
+        pointsAwarded: 0,
+        createdAt: new Date(),
+        sessionVersion: 99,
+      },
+    ]);
+
+    const response = await contributionList(
+      request("/api/contributions"),
+    );
+
+    await expectOk(response);
+    const call = prismaMock.contributionLog.findMany.mock.calls[0]?.[0];
+    expect(call.select).not.toHaveProperty("sessionVersion");
+  });
+
+  it("rejects reading another user's contribution logs", async () => {
+    const response = await contributionList(
+      request(
+        `/api/contributions?studentId=${otherId}`,
+      ),
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(prismaMock.contributionLog.findMany).not.toHaveBeenCalled();
   });
 
   it("creates a contribution log", async () => {
@@ -477,6 +805,20 @@ describe("API endpoint operations", () => {
         studentId: otherId,
         durationMinutes: 2,
         summary: "Too short",
+      }),
+    );
+    await expectBadRequest(response);
+    expect(prismaMock.contributionLog.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects a contribution with missing required fields", async () => {
+    sessionMock.getSessionUser.mockResolvedValue({
+      ...student,
+      role: "PEER_TUTOR",
+    });
+    const response = await contributionCreate(
+      request("/api/contributions", "POST", {
+        studentId: otherId,
       }),
     );
     await expectBadRequest(response);
@@ -542,6 +884,16 @@ describe("API endpoint operations", () => {
     expect(prismaMock.forumPost.create).not.toHaveBeenCalled();
   });
 
+  it("rejects a forum post with missing required fields", async () => {
+    const response = await forumPostCreate(
+      request("/api/forum/posts", "POST", {
+        title: "How should I approach this?",
+      }),
+    );
+    await expectBadRequest(response);
+    expect(prismaMock.forumPost.create).not.toHaveBeenCalled();
+  });
+
   it("reads a forum post", async () => {
     prismaMock.forumPost.findUnique.mockResolvedValue({
       id,
@@ -575,6 +927,26 @@ describe("API endpoint operations", () => {
     expect(prismaMock.forumPost.update).toHaveBeenCalled();
   });
 
+  it("rejects updating another user's forum post", async () => {
+    prismaMock.forumPost.findUnique.mockResolvedValue({
+      id,
+      authorId: otherId,
+    });
+
+    const response = await forumPostUpdate(
+      request(`/api/forum/posts/${id}`, "PATCH", {
+        title: "Not mine",
+      }),
+      context({ id }),
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(prismaMock.forumPost.update).not.toHaveBeenCalled();
+  });
+
   it("deletes a forum post", async () => {
     prismaMock.forumPost.findUnique.mockResolvedValue({
       id,
@@ -587,6 +959,24 @@ describe("API endpoint operations", () => {
     );
     await expectOk(response);
     expect(prismaMock.forumPost.delete).toHaveBeenCalled();
+  });
+
+  it("rejects deleting another user's forum post", async () => {
+    prismaMock.forumPost.findUnique.mockResolvedValue({
+      id,
+      authorId: otherId,
+    });
+
+    const response = await forumPostDelete(
+      request(`/api/forum/posts/${id}`, "DELETE"),
+      context({ id }),
+    );
+
+    expect(response.status).toBe(403);
+    await expect(response.json()).resolves.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(prismaMock.forumPost.delete).not.toHaveBeenCalled();
   });
 
   it("creates a forum reply", async () => {
@@ -616,6 +1006,15 @@ describe("API endpoint operations", () => {
     );
     await expectBadRequest(response);
     expect(prismaMock.forumPost.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("rejects a forum reply with missing content", async () => {
+    const response = await forumReplyCreate(
+      request(`/api/forum/posts/${id}/replies`, "POST", {}),
+      context({ id }),
+    );
+    await expectBadRequest(response);
+    expect(prismaMock.discussionReply.create).not.toHaveBeenCalled();
   });
 
   it("updates a forum reply", async () => {
@@ -693,9 +1092,38 @@ describe("API endpoint operations", () => {
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
   });
 
+  it("rejects an administrator role update with a missing role", async () => {
+    sessionMock.getSessionUser.mockResolvedValue(admin);
+    const response = await adminRoleUpdate(
+      request(`/api/admin/users/${id}/role`, "PATCH", {}),
+      context({ id }),
+    );
+    await expectBadRequest(response);
+    expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
   it("checks database health", async () => {
     const response = await databaseHealth();
     await expectOk(response);
     expect(serviceMock.checkDatabaseConnection).toHaveBeenCalled();
+  });
+
+  it("returns a safe unavailable response when database health fails", async () => {
+    const consoleError = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    serviceMock.checkDatabaseConnection.mockRejectedValue(
+      new Error("private database connection details"),
+    );
+
+    const response = await databaseHealth();
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      error: "Database unavailable",
+      code: "DEPENDENCY_UNAVAILABLE",
+    });
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
   });
 });

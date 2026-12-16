@@ -1,4 +1,3 @@
-import { prisma } from "@/lib/db/prisma";
 import { withApiErrorHandling } from "@/lib/api/error-handler";
 import { getSessionUser } from "@/lib/auth/session";
 import {
@@ -16,19 +15,8 @@ import {
   parseQueryRequest,
 } from "@/lib/validations/request";
 import { problemListQuerySchema } from "@/lib/validations/query";
-
-const publicProblemSelect = {
-  id: true,
-  title: true,
-  description: true,
-  starterCode: true,
-  difficulty: true,
-  pointValue: true,
-  archived: true,
-  creatorId: true,
-  createdAt: true,
-  updatedAt: true,
-} as const;
+import { listProblems } from "@/lib/services/problem.service";
+import { createProblem } from "@/lib/services/problem-create.service";
 
 export const GET = withApiErrorHandling(async function GET(
   request: Request,
@@ -46,40 +34,11 @@ export const GET = withApiErrorHandling(async function GET(
   if (completed && !user) {
     return errorResponse("Authentication required", 401);
   }
-  const problems = await prisma.problem.findMany({
-    where: {
-      archived: false,
-      ...(difficulty ? { difficulty } : {}),
-      ...(q
-        ? {
-            OR: [
-              { title: { contains: q, mode: "insensitive" as const } },
-              {
-                description: {
-                  contains: q,
-                  mode: "insensitive" as const,
-                },
-              },
-            ],
-          }
-        : {}),
-      ...(completed === "true"
-        ? {
-            submissions: {
-              some: { userId: user!.id, status: "PASSED" },
-            },
-          }
-        : {}),
-      ...(completed === "false"
-        ? {
-            submissions: {
-              none: { userId: user!.id, status: "PASSED" },
-            },
-          }
-        : {}),
-    },
-    select: publicProblemSelect,
-    orderBy: { createdAt: "desc" },
+  const problems = await listProblems({
+    difficulty,
+    completed,
+    q,
+    userId: user?.id,
   });
 
   return json(problems);
@@ -104,9 +63,6 @@ export const POST = withApiErrorHandling(async function POST(
     return parsedBody.response;
   }
 
-  const problem = await prisma.problem.create({
-    data: { ...parsedBody.data, creatorId: user.id },
-    select: publicProblemSelect,
-  });
+  const problem = await createProblem(user.id, parsedBody.data);
   return json(problem, 201);
 });

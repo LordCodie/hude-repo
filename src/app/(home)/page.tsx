@@ -1,9 +1,15 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 
 export const instant = false;
+
+export const metadata: Metadata = {
+  title: "HuDe",
+  description: "Your HuDe learning and tutoring dashboard.",
+};
 
 export default async function Home() {
   const user = await getSessionUser();

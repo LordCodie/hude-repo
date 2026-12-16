@@ -1,25 +1,15 @@
-import { prisma } from "@/lib/db/prisma";
 import { withApiErrorHandling } from "@/lib/api/error-handler";
 import {
   authorizationErrorResponse,
   requireApiSessionUser,
 } from "@/lib/auth/authorization";
-import {
-  errorResponse,
-  json,
-} from "@/lib/api/http";
+import { json } from "@/lib/api/http";
 import { profileUpdateSchema } from "@/lib/validations/schemas";
 import { parseJsonRequest } from "@/lib/validations/request";
-
-const profileSelect = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  avatarKey: true,
-  points: true,
-  onboardingComplete: true,
-} as const;
+import {
+  getProfile,
+  updateProfile,
+} from "@/lib/services/profile.service";
 
 export const GET = withApiErrorHandling(async function GET() {
   let user;
@@ -29,13 +19,7 @@ export const GET = withApiErrorHandling(async function GET() {
     return authorizationErrorResponse(error);
   }
 
-  const profile = await prisma.user.findUnique({
-    where: { id: user.id },
-    select: profileSelect,
-  });
-  if (!profile) {
-    return errorResponse("User not found", 404);
-  }
+  const profile = await getProfile(user.id);
   return json(profile);
 });
 
@@ -57,10 +41,6 @@ export const PATCH = withApiErrorHandling(async function PATCH(
     return parsedBody.response;
   }
 
-  const profile = await prisma.user.update({
-    where: { id: user.id },
-    data: parsedBody.data,
-    select: profileSelect,
-  });
+  const profile = await updateProfile(user.id, parsedBody.data);
   return json(profile);
 });
