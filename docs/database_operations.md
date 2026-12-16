@@ -36,7 +36,7 @@ HuDe uses PostgreSQL with Prisma 7. Database commands are defined in
 | `npm run db:migrate:status` | Show migration state |
 | `npm run db:reset` | Delete and rebuild a disposable development database |
 | `npm run db:seed` | Apply the idempotent development seed |
-| `npm run db:bootstrap-admin` | Promote a configured WeThinkCode email to ADMIN |
+| `npm run db:bootstrap-admin` | Promote a configured WeThinkCode staff or student email to ADMIN |
 | `npm run db:studio` | Open Prisma Studio |
 | `npm run test:db` | Run database integration tests |
 
@@ -80,14 +80,17 @@ The seed uses stable identifiers and upserts, so it can be run repeatedly.
 
 ## Bootstrapping the first administrator
 
-Set `BOOTSTRAP_ADMIN_EMAIL` to a trusted WeThinkCode email, then run:
+Set `BOOTSTRAP_ADMIN_EMAIL` to the trusted WeThinkCode staff or student email
+that should receive administrator access, then run:
 
 ```bash
 npm run db:bootstrap-admin
 ```
 
-This is a one-time operator workflow. Do not expose it through the public
-application or allow users to select the `ADMIN` role during sign-in.
+This is a one-time operator workflow. It grants full administrator access,
+including when the selected address is a student email. Do not expose it
+through the public application or allow users to select the `ADMIN` role
+during sign-in.
 
 ## Database health check
 

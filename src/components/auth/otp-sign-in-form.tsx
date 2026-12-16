@@ -110,13 +110,14 @@ export function OtpSignInForm() {
           type="email"
           required
           autoComplete="email"
-          placeholder="student@wethinkcode.co.za"
+          placeholder="student123@student.wethinkcode.co.za"
           aria-describedby="email-help"
           aria-invalid={requestState.error ? true : undefined}
           className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
         />
         <p id="email-help" className="mt-2 text-sm text-zinc-500">
-          Use your @wethinkcode.co.za email address.
+          Use a @student.wethinkcode.co.za student or @wethinkcode.co.za staff
+          email address.
         </p>
       </div>
       {requestState.error ? (

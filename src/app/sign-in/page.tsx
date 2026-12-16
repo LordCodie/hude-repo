@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { OtpSignInForm } from "@/components/auth/otp-sign-in-form";
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
 export const instant = false;
 
 export default async function SignInPage() {
+  await io();
+
   const user = await getSessionUser();
   if (user) {
     redirect("/");

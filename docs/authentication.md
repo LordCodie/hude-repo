@@ -5,7 +5,8 @@ email OTPs.
 
 ## Sign-in flow
 
-1. The user enters a `@wethinkcode.co.za` email.
+1. The user enters a WeThinkCode_ student (`@student.wethinkcode.co.za`) or
+   staff (`@wethinkcode.co.za`) email.
 2. `POST /api/auth/otp/request` validates the domain and applies database-backed
    per-email and per-IP request limits.
 3. The application creates a new hashed OTP, expires prior unused OTPs, and
@@ -37,7 +38,9 @@ delivery URL is configured.
 New users receive the `STUDENT` role. Users cannot select a tutor or admin role
 during sign-in or onboarding.
 
-The first administrator is created through the operator-only command:
+The first administrator is created through the operator-only command. It
+accepts either a staff or student email, and grants the selected account full
+administrator access:
 
 ```bash
 BOOTSTRAP_ADMIN_EMAIL="admin@wethinkcode.co.za" npm run db:bootstrap-admin

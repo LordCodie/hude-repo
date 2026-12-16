@@ -9,7 +9,9 @@ completed its application foundation, core backend feature implementation,
 and initial feature-facing student pages. Sign-in, onboarding, dashboard,
 problems, submissions, profile, leaderboard, contribution, and forum browsing,
 creation, discussion-detail, and post-edit pages are implemented.
-Administrator page experiences remain future work.
+The administrator user-role management page and searchable user listing are
+implemented, along with a student peer-tutor application and administrator
+review workflow.
 
 The current application is a single Next.js App Router project with:
 
@@ -48,20 +50,22 @@ The current application is a single Next.js App Router project with:
 - Added `User`, `Account`, `Session`, `VerificationToken`, `OtpCode`, and
   `OtpRequestLimit` authentication models.
 - Added `AuthorizationAudit` for recorded authorization decisions.
+- Added `TutorApplication` for student peer-tutor applications and review
+  history.
 - Added `Problem`, `ProblemPass`, and `Submission` models.
 - Added `ContributionLog` for peer-tutor assistance records.
 - Added `ForumPost` and `DiscussionReply` models.
 - Added role, difficulty, submission-status, and contribution-status enums.
 - Added indexes, uniqueness constraints, and foreign-key relationships.
 - Added committed migrations for the initial schema, OTP request limits,
-  authorization controls, and problem-history protection.
+  authorization controls, problem-history protection, and tutor applications.
 - Added a shared Prisma client using the PostgreSQL adapter.
 
 ### 4. Authentication and authorization
 
 - Configured Auth.js with a JWT session strategy and Prisma adapter.
 - Added a credentials provider that accepts a six-digit OTP.
-- Added `@wethinkcode.co.za` domain enforcement.
+- Added WeThinkCode_ staff and student email-domain enforcement.
 - Added OTP hashing, expiry, attempt limits, and consumption tracking.
 - Added automatic user creation/updating after valid OTP verification.
 - Added session helpers for the current user and role checks.
@@ -71,7 +75,8 @@ The current application is a single Next.js App Router project with:
 ### 5. Request validation
 
 - Added Zod schemas for OTP requests, profile updates, avatar updates,
-  problems, submissions, contributions, forum posts, and forum replies.
+  tutor applications, problems, submissions, contributions, forum posts, and
+  forum replies.
 - Added validation for WeThinkCode email domains, required fields, lengths,
   numeric limits, enums, and CUID identifiers.
 - Added shared JSON parsing, validation-error, and response helpers.
@@ -357,12 +362,51 @@ The current application is a single Next.js App Router project with:
 - Added an edit link from each reply, responsive loading and error feedback,
   and focused route tests.
 
+### 28. Administrator user-role management page
+
+- Added the admin-only `/admin/users/[id]/role` page with selected account
+  details and the current role.
+- Added valid role selection, an explicit confirmation step, and responsive
+  loading, success, and error feedback.
+- Prevented self-role changes in the interface while retaining the API-side
+  authorization, self-change guard, role validation, and last-admin protection.
+- Added page authorization, missing-user, self-target, and role-form tests.
+
+### 29. Administrator user listing and search
+
+- Added the admin-only `/admin` page with a recent-account list and
+  case-insensitive name/email search.
+- Added role badges and direct links to each account's role-management page.
+- Added capped results, mobile-friendly account cards, empty states, retryable
+  errors, and focused authorization and search tests.
+- Queries account data directly in the protected server page; no public user
+  listing API was added.
+
+### 30. Peer tutor application and approval workflow
+
+- Added `/tutor-application` for eligible students, with statement validation,
+  pending/rejected history, confirmation, and submission feedback.
+- Added `POST /api/tutor-applications`, restricted to student-domain accounts
+  whose current database role is `STUDENT`; duplicate pending applications are
+  rejected.
+- Added `/admin/tutor-applications` and `PATCH
+  /api/admin/tutor-applications/[id]` for administrator review.
+- Approval atomically marks the application approved, assigns `PEER_TUTOR`,
+  invalidates existing sessions, and records application and role audit events.
+- Rejection preserves the student role and permits a later application.
+- Added responsive loading and empty states, dashboard/admin navigation, and
+  focused validation, service, and API route tests.
+- Added a committed Prisma migration for the application status and history
+  table. It must be deployed to the configured PostgreSQL database before the
+  new pages can query it.
+
 ## Implemented API Surface
 
 | Area | Routes |
 | --- | --- |
 | Authentication | `POST /api/auth/otp/request`, `/api/auth/[...nextauth]` |
 | Admin roles | `PATCH /api/admin/users/[id]/role` |
+| Tutor applications | `POST /api/tutor-applications`, `PATCH /api/admin/tutor-applications/[id]` |
 | Health | `GET /api/health/database` |
 | Profile | `GET /api/me`, `PATCH /api/me`, `PATCH /api/me/avatar` |
 | Problems | `GET /api/problems`, `POST /api/problems`, `GET /api/problems/[id]`, `PATCH /api/problems/[id]` |
@@ -374,7 +418,6 @@ The current application is a single Next.js App Router project with:
 
 ## Current Limitations and Remaining Work
 
-- Administrator user-interface pages are not yet implemented.
 - OTP delivery is only wired through an optional webhook; no production email
   provider is configured.
 - Grading currently executes a local Python/Pytest process. The architecture
@@ -385,16 +428,22 @@ The current application is a single Next.js App Router project with:
   page/action tests are present.
 - The database integration test is skipped when `DATABASE_URL_TEST` is not
   configured.
-- The latest `npm test` run reports 202 passing tests and 1 skipped database
-  integration test.
+- The latest full `npm test` run reports 239 passing tests and 1 skipped
+  database integration test. Activate the project `.venv` or set `PYTHON_BIN`
+  to its Python executable before running grading tests.
+- The tutor-application migration is committed but has not been applied to the
+  configured database. Run `npm run db:migrate:deploy` before using the new
+  application pages against that database.
 - Production OTP delivery, deployment monitoring, and broader operational
   hardening still require configuration.
 
 ## Development Status
 
-The backend foundation, core API feature flows, and initial student-facing
-pages are implemented. Next work includes administrator pages, adding
-end-to-end testing, and production hardening.
+The backend foundation, core API feature flows, student-facing pages, peer
+tutor application/review workflow, and administrator user-management pages
+are implemented. Next work includes applying the tutor-application migration
+to the configured database, adding end-to-end testing, and production
+hardening.
 
 ## Backend Feature Approval Checklist
 

@@ -6,8 +6,7 @@ import {
   consumeOtpRequestSlot,
   OtpRequestLimitedError,
 } from "./rate-limit";
-
-const domain = "@wethinkcode.co.za";
+import { isWeThinkCodeEmail } from "./email";
 
 export type OtpRequestErrorCode =
   | "LIMITED"
@@ -69,7 +68,7 @@ export async function requestOtp(
   },
 ) {
   const normalizedEmail = email.trim().toLowerCase();
-  if (!normalizedEmail.endsWith(domain)) {
+  if (!isWeThinkCodeEmail(normalizedEmail)) {
     throw new OtpRequestError("DELIVERY_FAILED");
   }
 
@@ -132,7 +131,7 @@ export async function verifyOtp(email: string, code: string) {
   const normalizedEmail = email.trim().toLowerCase();
   const normalizedCode = code.trim();
   if (
-    !normalizedEmail.endsWith(domain) ||
+    !isWeThinkCodeEmail(normalizedEmail) ||
     !/^\d{6}$/.test(normalizedCode)
   ) {
     throw new OtpVerificationError();

@@ -74,6 +74,31 @@ describe("verifyOtp", () => {
     expect(prismaMock.user.upsert).not.toHaveBeenCalled();
   });
 
+  it("accepts student email addresses", async () => {
+    const code = "654321";
+    prismaMock.otpCode.findFirst.mockResolvedValue({
+      id: "student-otp-id",
+      codeHash: createHash("sha256").update(code).digest("hex"),
+    });
+    prismaMock.otpCode.updateMany.mockResolvedValue({ count: 1 });
+    prismaMock.user.upsert.mockResolvedValue({
+      id: "student-user-id",
+      email: "student123@student.wethinkcode.co.za",
+      role: "STUDENT",
+    });
+
+    await expect(
+      verifyOtp("student123@student.wethinkcode.co.za", code),
+    ).resolves.toMatchObject({ role: "STUDENT" });
+    expect(prismaMock.otpCode.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          email: "student123@student.wethinkcode.co.za",
+        }),
+      }),
+    );
+  });
+
   it("rejects invalid domains before database access", async () => {
     await expect(
       verifyOtp("student@example.com", "123456"),

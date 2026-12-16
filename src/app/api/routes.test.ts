@@ -59,6 +59,8 @@ const serviceMock = vi.hoisted(() => ({
   resolveContribution: vi.fn(),
   calculateLeaderboard: vi.fn(),
   checkDatabaseConnection: vi.fn(),
+  submitTutorApplication: vi.fn(),
+  reviewTutorApplication: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => sessionMock);
@@ -79,6 +81,10 @@ vi.mock("@/lib/services/contribution.service", () => ({
 }));
 vi.mock("@/lib/services/leaderboard.service", () => ({
   calculateLeaderboard: serviceMock.calculateLeaderboard,
+}));
+vi.mock("@/lib/services/tutor-application.service", () => ({
+  submitTutorApplication: serviceMock.submitTutorApplication,
+  reviewTutorApplication: serviceMock.reviewTutorApplication,
 }));
 vi.mock("@/lib/db/health", () => ({
   checkDatabaseConnection: serviceMock.checkDatabaseConnection,
@@ -118,6 +124,8 @@ import {
 } from "./submissions/route";
 import { GET as submissionDetail } from "./submissions/[id]/route";
 import { PATCH as adminRoleUpdate } from "./admin/users/[id]/role/route";
+import { PATCH as tutorApplicationReview } from "./admin/tutor-applications/[id]/route";
+import { POST as tutorApplicationSubmit } from "./tutor-applications/route";
 import { GET as databaseHealth } from "./health/database/route";
 
 const id = "ck1234567890abcdefghijkl";
@@ -1228,6 +1236,70 @@ describe("API endpoint operations", () => {
     );
     await expectBadRequest(response);
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it("submits a validated tutor application for the signed-in user", async () => {
+    serviceMock.submitTutorApplication.mockResolvedValue({
+      id: "application-id",
+      status: "PENDING",
+    });
+
+    const response = await tutorApplicationSubmit(
+      request("/api/tutor-applications", "POST", {
+        statement: "I would like to help students understand coding concepts.",
+      }),
+    );
+
+    await expectOk(response, 201);
+    expect(serviceMock.submitTutorApplication).toHaveBeenCalledWith(
+      student.id,
+      "I would like to help students understand coding concepts.",
+    );
+  });
+
+  it("rejects a short tutor application before creating it", async () => {
+    const response = await tutorApplicationSubmit(
+      request("/api/tutor-applications", "POST", {
+        statement: "Too short.",
+      }),
+    );
+
+    await expectBadRequest(response);
+    expect(serviceMock.submitTutorApplication).not.toHaveBeenCalled();
+  });
+
+  it("requires an administrator to review tutor applications", async () => {
+    const response = await tutorApplicationReview(
+      request(`/api/admin/tutor-applications/${id}`, "PATCH", {
+        status: "APPROVED",
+      }),
+      context({ id }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(serviceMock.reviewTutorApplication).not.toHaveBeenCalled();
+  });
+
+  it("allows administrators to decide tutor applications", async () => {
+    sessionMock.getSessionUser.mockResolvedValue(admin);
+    serviceMock.reviewTutorApplication.mockResolvedValue({
+      id: "application-id",
+      status: "APPROVED",
+    });
+
+    const response = await tutorApplicationReview(
+      request(`/api/admin/tutor-applications/${id}`, "PATCH", {
+        status: "APPROVED",
+      }),
+      context({ id }),
+    );
+
+    await expectOk(response);
+    expect(serviceMock.reviewTutorApplication).toHaveBeenCalledWith(
+      id,
+      admin.id,
+      "APPROVED",
+    );
   });
 
   it("checks database health", async () => {

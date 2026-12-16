@@ -4,6 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  experimental: {
+    serverActions:
+      process.env.NODE_ENV === "development"
+        ? { allowedOrigins: ["localhost:3000"] }
+        : {},
+  },
   turbopack: {
     rules: {
       "*.css": {

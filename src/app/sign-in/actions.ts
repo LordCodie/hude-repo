@@ -36,7 +36,7 @@ export async function requestOtpAction(
   if (!parsed.success) {
     return {
       sent: false,
-      error: "Use a valid @wethinkcode.co.za email.",
+      error: "Use a valid WeThinkCode_ student or staff email.",
     };
   }
 

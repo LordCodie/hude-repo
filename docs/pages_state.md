@@ -8,7 +8,8 @@ Use this document to track the implementation and approval of each HuDe page.
 
 #### The user should be able to
 
-- Request a six-digit OTP with a `@wethinkcode.co.za` email.
+- Request a six-digit OTP with a student (`@student.wethinkcode.co.za`) or
+  staff (`@wethinkcode.co.za`) email.
 - Enter the OTP and sign in.
 - See clear validation, rate-limit, and delivery-error messages.
 - Continue to onboarding or the dashboard after authentication.
@@ -337,6 +338,8 @@ Use this document to track the implementation and approval of each HuDe page.
 
 ### `/admin/users/[id]/role`
 
+Implementation status: Implemented.
+
 #### The user should be able to
 
 - View the selected user’s current role.
@@ -354,6 +357,8 @@ Use this document to track the implementation and approval of each HuDe page.
 
 ### `/admin`
 
+Implementation status: Implemented.
+
 #### The user should be able to
 
 - Access administrator-only controls.
@@ -367,3 +372,41 @@ Use this document to track the implementation and approval of each HuDe page.
 - Links to `/admin/users/[id]/role`.
 - Empty, loading, and error states.
 - A backend user-list or user-search endpoint if it is added.
+
+### `/tutor-application`
+
+Implementation status: Implemented.
+
+#### The user should be able to
+
+- Apply to become a peer tutor using their student account.
+- See whether an application is pending or was previously rejected.
+- Submit a new application after rejection.
+
+#### Include
+
+- `POST /api/tutor-applications`.
+- Student-domain and `STUDENT` role eligibility checks.
+- Application statement validation and pending-application protection.
+- Confirmation, loading, success, and error states.
+- Responsive application form.
+
+### `/admin/tutor-applications`
+
+Implementation status: Implemented.
+
+#### The administrator should be able to
+
+- Read pending student applications.
+- Approve or reject an application.
+- Receive feedback when a decision cannot be applied.
+
+#### Include
+
+- Administrator-page guard.
+- `PATCH /api/admin/tutor-applications/[id]`.
+- Confirmation, loading, success, and error states.
+- Approval assigns `PEER_TUTOR`, invalidates existing sessions, and records
+  authorization audit entries.
+- Rejection leaves the student role unchanged and allows later resubmission.
+- Empty and loading states.

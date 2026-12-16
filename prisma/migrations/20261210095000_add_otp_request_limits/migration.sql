@@ -5,8 +5,8 @@ CREATE TYPE "OtpRequestScope" AS ENUM ('EMAIL', 'IP');
 CREATE TABLE "OtpRequestLimit" (
     "id" TEXT NOT NULL,
     "scope" "OtpRequestScope" NOT NULL,
-    "key" TEXT NOT NOT NULL,
-    "count" INTEGER NOT NOT NULL DEFAULT 0,
+    "key" TEXT NOT NULL,
+    "count" INTEGER NOT NULL DEFAULT 0,
     "windowStartedAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

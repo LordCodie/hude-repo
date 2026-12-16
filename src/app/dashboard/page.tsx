@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { signOutAction } from "@/app/dashboard/actions";
+import { isWeThinkCodeStudentEmail } from "@/lib/auth/email";
 import { requireSessionUser } from "@/lib/auth/require-session";
 import type { AppRole } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
@@ -74,11 +75,25 @@ const adminFeatures: FeatureLink[] = [
   },
 ];
 
-function featureLinksFor(role: AppRole) {
+const studentFeature: FeatureLink = {
+  href: "/tutor-application",
+  title: "Apply to tutor",
+  description: "Apply to support other students as a peer tutor.",
+};
+
+function featureLinksFor(
+  role: AppRole,
+  email: string | null,
+) {
   const tutor =
     role === "PEER_TUTOR" || role === "LEAD_TUTOR" || role === "ADMIN";
   return [
     ...commonFeatures,
+    ...(role === "STUDENT" &&
+    email !== null &&
+    isWeThinkCodeStudentEmail(email)
+      ? [studentFeature]
+      : []),
     ...(tutor ? tutorFeatures : []),
     ...(role === "ADMIN" ? adminFeatures : []),
   ];
@@ -98,6 +113,7 @@ export default async function DashboardPage() {
     where: { id: user.id },
     select: {
       name: true,
+      email: true,
       role: true,
       points: true,
       avatarKey: true,
@@ -191,7 +207,7 @@ export default async function DashboardPage() {
             aria-label="HuDe feature navigation"
             className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           >
-            {featureLinksFor(profile.role).map((feature) => (
+            {featureLinksFor(profile.role, profile.email).map((feature) => (
               <Link
                 key={feature.href}
                 href={feature.href}

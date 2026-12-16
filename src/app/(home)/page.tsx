@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { io } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { getSessionUser } from "@/lib/auth/session";
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
+  await io();
+
   const user = await getSessionUser();
   if (!user) {
     redirect("/sign-in");

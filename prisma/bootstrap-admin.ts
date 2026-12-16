@@ -1,12 +1,13 @@
 import "dotenv/config";
 
+import { isWeThinkCodeEmail } from "../src/lib/auth/email";
 import { prisma } from "../src/lib/db/prisma";
 
 async function main() {
   const email = process.env.BOOTSTRAP_ADMIN_EMAIL?.trim().toLowerCase();
-  if (!email || !email.endsWith("@wethinkcode.co.za")) {
+  if (!email || !isWeThinkCodeEmail(email)) {
     throw new Error(
-      "BOOTSTRAP_ADMIN_EMAIL must be a @wethinkcode.co.za email",
+      "BOOTSTRAP_ADMIN_EMAIL must be a WeThinkCode staff or student email",
     );
   }
 

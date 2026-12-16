@@ -1,5 +1,7 @@
 import { auth } from "@/lib/auth/config";
 
+export { isWeThinkCodeEmail } from "./email";
+
 export type AppRole = "STUDENT" | "PEER_TUTOR" | "LEAD_TUTOR" | "ADMIN";
 
 export type AppSessionUser = {
@@ -21,8 +23,4 @@ export function hasRole(
   roles: readonly AppRole[],
 ) {
   return roles.includes(user.role);
-}
-
-export function isWeThinkCodeEmail(email: string) {
-  return email.trim().toLowerCase().endsWith("@wethinkcode.co.za");
 }

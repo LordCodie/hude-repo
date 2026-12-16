@@ -1,12 +1,14 @@
 import { z } from "zod";
 
+import { isWeThinkCodeEmail } from "@/lib/auth/email";
+
 export const otpRequestSchema = z.strictObject({
   email: z
     .email()
     .trim()
     .toLowerCase()
-    .refine((email) => email.endsWith("@wethinkcode.co.za"), {
-      message: "Use a @wethinkcode.co.za email",
+    .refine(isWeThinkCodeEmail, {
+      message: "Use a WeThinkCode_ student or staff email",
     }),
 });
 
@@ -35,6 +37,14 @@ export const onboardingSchema = z.strictObject({
 
 export const roleUpdateSchema = z.strictObject({
   role: z.enum(["STUDENT", "PEER_TUTOR", "LEAD_TUTOR", "ADMIN"]),
+});
+
+export const tutorApplicationSchema = z.strictObject({
+  statement: z.string().trim().min(30).max(2000),
+});
+
+export const tutorApplicationReviewSchema = z.strictObject({
+  status: z.enum(["APPROVED", "REJECTED"]),
 });
 
 export const problemCreateSchema = z.strictObject({

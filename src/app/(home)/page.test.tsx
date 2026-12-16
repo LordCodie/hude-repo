@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   findUnique: vi.fn(),
   redirect: vi.fn(),
+  io: vi.fn(async () => {}),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -22,11 +23,16 @@ vi.mock("next/navigation", () => ({
   redirect: mocks.redirect,
 }));
 
+vi.mock("next/cache", () => ({
+  io: mocks.io,
+}));
+
 import Home from "./page";
 
 describe("Home", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.io.mockResolvedValue(undefined);
     mocks.redirect.mockImplementation((path: string) => {
       throw new Error(`redirect:${path}`);
     });
@@ -36,6 +42,7 @@ describe("Home", () => {
     mocks.getSessionUser.mockResolvedValue(null);
 
     await expect(Home()).rejects.toThrow("redirect:/sign-in");
+    expect(mocks.io).toHaveBeenCalledOnce();
     expect(mocks.findUnique).not.toHaveBeenCalled();
   });
 

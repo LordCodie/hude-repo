@@ -91,8 +91,8 @@ Open `http://localhost:3000`.
 - `npm run db:migrate:status` — inspect migration state.
 - `npm run db:reset` — reset a disposable development database.
 - `npm run db:seed` — apply the idempotent development seed.
-- `npm run db:bootstrap-admin` — promote the configured bootstrap email to
-  `ADMIN`.
+- `npm run db:bootstrap-admin` — promote the configured WeThinkCode staff or
+  student email to `ADMIN`.
 - `npm run db:check` — validate the schema and generate the Prisma client.
 - `npm run db:studio` — open Prisma Studio.
 - `npm test` — run focused validation and grading tests.
@@ -103,9 +103,11 @@ contribution logs, and forum posts/replies. API routes are under `src/app/api`.
 See [Database Operations](docs/database_operations.md) for migration, seed,
 health-check, test-database, and production safety workflows.
 
-Authentication uses a six-digit OTP for `@wethinkcode.co.za` emails. Set
-`OTP_DELIVERY_URL` for production delivery and `BOOTSTRAP_ADMIN_EMAIL` for the
-one-time initial administrator bootstrap. See
+Authentication uses a six-digit OTP for WeThinkCode_ student
+(`@student.wethinkcode.co.za`) and staff (`@wethinkcode.co.za`) emails. Set
+`OTP_DELIVERY_URL` for production delivery and `BOOTSTRAP_ADMIN_EMAIL` for
+the one-time initial administrator bootstrap (which may be a trusted student
+or staff account and grants full admin access). See
 [Authentication](docs/authentication.md) for the sign-in, session, role, and
 security workflow.
 

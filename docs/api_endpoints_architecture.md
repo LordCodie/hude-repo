@@ -2,11 +2,11 @@
 
 | Essential Feature / Requirement | Previously Proposed Endpoints | Coverage Status & What Was Missing |
 | --- | --- | --- |
-| **Email OTP Auth & `@wethinkcode.co.za` Gate** | `/api/auth/[...nextauth]` | **Partial:** Auth.js handles sessions, but explicit email OTP request/verification flows and `@wethinkcode.co.za` gating/onboarding state should be clear. |
+| **Email OTP Auth & WeThinkCode_ Email Gate** | `/api/auth/[...nextauth]` | **Partial:** Auth.js handles sessions, but explicit email OTP request/verification flows, student/staff domain gating, and onboarding state should be clear. |
 | **Profile & Role-Gated Avatar** | `GET /api/me`, `PATCH /api/me/avatar` | **Mostly Covered:** Needs onboarding/profile update support (e.g., display name) and server-side role/avatar enforcement. |
 | **Coding Problems** | `GET /api/problems`, `GET /api/problems/[id]`, `POST /api/problems` | **Gap:** Missing problem edit/archive (`PATCH` / `DELETE` or archive) and viewing a user's past submissions on a problem. |
 | **Pytest Grading & Submissions** | `POST /api/problems/[id]/submit` | **Gap:** Missing endpoints to inspect submission status/results (`GET /api/submissions/[id]`) or list a user's submission history (`GET /api/submissions`). |
-| **Peer Tutor Contributions & Verification** | `GET /api/contributions`, `POST /api/contributions`, `PATCH /api/contributions/[id]/verify` | **Gap:** Missing student/reviewer confirmation or dispute/rejection clarity, and lookup of `@wethinkcode.co.za` students to link as assisted (`studentId`) as proof. |
+| **Peer Tutor Contributions & Verification** | `GET /api/contributions`, `POST /api/contributions`, `PATCH /api/contributions/[id]/verify` | **Gap:** Missing student/reviewer confirmation or dispute/rejection clarity, and lookup of `@student.wethinkcode.co.za` students to link as assisted (`studentId`) as proof. |
 | **Unified Leaderboard** | `GET /api/leaderboard` | **Covered (Needs Rules):** Endpoint exists; scoring rules (first-time pass + verified contribution points) must be enforced in `leaderboard.service.ts`. |
 | **Discussion Forum (Hint-Nudged)** | `GET /api/forum/posts`, `POST /api/forum/posts`, `GET /api/forum/posts/[id]`, `POST /api/forum/posts/[id]/replies` | **Gap:** Missing post/reply update or delete (`PATCH` / `DELETE`) and optional server-side hint/solution-spoiler check or guidance metadata.
 
@@ -17,14 +17,23 @@
 ### 2. Recommended API Endpoints (Complete Set)
 
 * **Authentication & Session**
-* `POST /api/auth/otp/request`: Validates a `@wethinkcode.co.za` email with Zod and sends/issues a one-time sign-up/sign-in code (or delegates to your OTP provider/Auth.js flow).
-* `/api/auth/[...nextauth]`: Handles Auth.js session retrieval, OTP/session verification, and sign-out while enforcing the `@wethinkcode.co.za` domain check.
+* `POST /api/auth/otp/request`: Validates a WeThinkCode_ student (`@student.wethinkcode.co.za`) or staff (`@wethinkcode.co.za`) email with Zod and sends/issues a one-time sign-up/sign-in code (or delegates to your OTP provider/Auth.js flow).
+* `/api/auth/[...nextauth]`: Handles Auth.js session retrieval, OTP/session verification, and sign-out while enforcing the student/staff email-domain check.
 
 
 * **User Profile & Avatar**
 * `GET /api/me`: Returns the authenticated user's profile (`id`, `name`, `email`, `role`, `avatarKey`, `points`) scoped to `session.user.id`.
 * `PATCH /api/me`: Updates allowed profile fields (such as `name` or onboarding completion) without allowing self-elevation of `role` or `points`.
 * `PATCH /api/me/avatar`: Validates `avatarKey` with Zod and checks that tutor-only avatars are only set when the user's role is `PEER_TUTOR`.
+
+* **Peer Tutor Applications**
+* `POST /api/tutor-applications`: Allows a signed-in `STUDENT` with a
+  `@student.wethinkcode.co.za` address to submit a validated application
+  statement. A student may not have more than one pending application.
+* `PATCH /api/admin/tutor-applications/[id]`: Allows an administrator to
+  approve or reject a pending application. Approval atomically assigns
+  `PEER_TUTOR`, invalidates existing sessions, and records audit entries;
+  rejection leaves the applicant's role unchanged.
 
 
 * **Coding Problems**

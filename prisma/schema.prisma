@@ -38,6 +38,12 @@ enum OtpRequestScope {
   IP
 }
 
+enum TutorApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 enum AuthorizationDecision {
   ALLOWED
   DENIED
@@ -59,18 +65,38 @@ model User {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  accounts          Account[]
-  sessions          Session[]
-  otpCodes          OtpCode[]
-  createdProblems   Problem[]         @relation("ProblemCreator")
-  submissions       Submission[]
-  problemPasses     ProblemPass[]
-  tutorLogs         ContributionLog[] @relation("TutorLogs")
-  studentLogs       ContributionLog[] @relation("StudentLogs")
-  verifiedLogs      ContributionLog[] @relation("VerifiedLogs")
-  forumPosts        ForumPost[]
-  discussionReplies DiscussionReply[]
-  authorizationAudits AuthorizationAudit[]
+  accounts                  Account[]
+  sessions                  Session[]
+  otpCodes                  OtpCode[]
+  createdProblems           Problem[]            @relation("ProblemCreator")
+  submissions               Submission[]
+  problemPasses             ProblemPass[]
+  tutorLogs                 ContributionLog[]    @relation("TutorLogs")
+  studentLogs               ContributionLog[]    @relation("StudentLogs")
+  verifiedLogs              ContributionLog[]    @relation("VerifiedLogs")
+  forumPosts                ForumPost[]
+  discussionReplies         DiscussionReply[]
+  authorizationAudits       AuthorizationAudit[]
+  tutorApplications         TutorApplication[]   @relation("TutorApplicant")
+  reviewedTutorApplications TutorApplication[]   @relation("TutorApplicationReviewer")
+}
+
+model TutorApplication {
+  id          String                 @id @default(cuid())
+  applicantId String
+  reviewerId  String?
+  statement   String                 @db.VarChar(2000)
+  status      TutorApplicationStatus @default(PENDING)
+  reviewedAt  DateTime?
+  createdAt   DateTime               @default(now())
+  updatedAt   DateTime               @updatedAt
+
+  applicant User  @relation("TutorApplicant", fields: [applicantId], references: [id], onDelete: Restrict)
+  reviewer  User? @relation("TutorApplicationReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([applicantId, createdAt])
+  @@index([status, createdAt])
+  @@index([reviewerId])
 }
 
 model Account {
@@ -128,12 +154,12 @@ model OtpCode {
 }
 
 model OtpRequestLimit {
-  id             String          @id @default(cuid())
-  scope          OtpRequestScope
-  key            String
-  count          Int             @default(0)
-  windowStartedAt DateTime       @default(now())
-  updatedAt      DateTime        @updatedAt
+  id              String          @id @default(cuid())
+  scope           OtpRequestScope
+  key             String
+  count           Int             @default(0)
+  windowStartedAt DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
 
   @@unique([scope, key])
   @@index([windowStartedAt])
