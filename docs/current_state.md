@@ -1,13 +1,14 @@
 # HuDe Current Application Development State
 
-Last updated: 2026-12-11
+Last updated: 2026-12-16
 
 ## Current Summary
 
 HuDe is a Next.js application for WeThinkCode_ students. The repository has
-completed its application foundation, substantial backend feature
-implementation, and initial authenticated user flow. Sign-in, onboarding, and
-dashboard pages are present; the broader feature pages remain future work.
+completed its application foundation, core backend feature implementation,
+and initial feature-facing student pages. Sign-in, onboarding, dashboard,
+problems, submissions, profile, and leaderboard pages are implemented.
+Contribution, forum, and administrator page experiences remain future work.
 
 The current application is a single Next.js App Router project with:
 
@@ -251,6 +252,24 @@ The current application is a single Next.js App Router project with:
 - Added route-handler operation tests covering the documented API endpoint
   surface.
 
+### 20. Feature-facing application pages
+
+- Added the authenticated root redirect to sign-in, onboarding, or dashboard.
+- Expanded sign-in, onboarding, and dashboard pages with responsive layouts
+  and role-aware feature navigation.
+- Added `/problems` with search, difficulty and completion filters, plus
+  `/problems/[id]` with starter code, submission history, and solution
+  submission.
+- Added tutor-only `/problems/new` and `/problems/[id]/edit` pages for creating,
+  updating, and archiving problems.
+- Added authenticated `/submissions` history and `/submissions/[id]` detail
+  pages, including reviewer access where permitted.
+- Added `/profile` for viewing and updating profile details, display name, and
+  avatar.
+- Added `/leaderboard` with role and timeframe filters.
+- Added loading and error boundaries and focused page/action tests for the
+  implemented feature pages.
+
 ## Implemented API Surface
 
 | Area | Routes |
@@ -268,25 +287,28 @@ The current application is a single Next.js App Router project with:
 
 ## Current Limitations and Remaining Work
 
-- The sign-in, onboarding, and dashboard flows are implemented, but problem,
-  submission, contribution, leaderboard, and forum UI pages remain to be
-  built.
+- Contribution, forum, and administrator user-interface pages are not yet
+  implemented. The dashboard currently links to those planned routes.
 - OTP delivery is only wired through an optional webhook; no production email
   provider is configured.
 - Grading currently executes a local Python/Pytest process. The architecture
   is isolated behind a service, but container/worker isolation is still
   future work.
 - Database migrations require a configured PostgreSQL database.
-- The repository has no end-to-end or route-handler test suite.
+- No end-to-end browser test suite is configured. Route-handler and focused
+  page/action tests are present.
+- The latest `npm test` run reports 173 passing tests, 2 failing grading-service
+  tests (which receive `ERROR` instead of the expected `PASSED` and `FAILED`
+  results), and 1 skipped database integration test.
 - Production OTP delivery, deployment monitoring, and broader operational
   hardening still require configuration.
 
 ## Development Status
 
-The backend foundation, core API feature flows, and initial authenticated
-frontend flow are implemented. The next major development phase is to build
-the feature-facing pages and wire them to the existing API routes, followed by
-end-to-end testing and production hardening.
+The backend foundation, core API feature flows, and initial student-facing
+pages are implemented. Next work includes contribution, forum, and
+administrator pages, resolving the grading-service test failures, adding
+end-to-end testing, and production hardening.
 
 ## Backend Feature Approval Checklist
 
@@ -294,11 +316,11 @@ Before approving a backend feature, check:
 
 - [x] Does the endpoint perform the correct operation?
 - [x] Is incoming data validated?
-- [ ] Are required fields checked?
-- [ ] Are database errors handled?
-- [ ] Are appropriate HTTP status codes returned?
-- [ ] Is authentication enforced where required?
-- [ ] Is user ownership verified?
-- [ ] Are sensitive fields excluded from responses?
-- [ ] Are automated tests included?
+- [x] Are required fields checked?
+- [x] Are database errors handled?
+- [x] Are appropriate HTTP status codes returned?
+- [x] Is authentication enforced where required?
+- [x] Is user ownership verified?
+- [x] Are sensitive fields excluded from responses?
+- [x] Are automated tests included?
 - [ ] Do the tests pass?
