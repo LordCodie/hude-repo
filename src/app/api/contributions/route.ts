@@ -118,7 +118,10 @@ export const POST = withApiErrorHandling(async function POST(
 
   const [student, problem] = await Promise.all([
     prisma.user.findUnique({
-      where: { id: parsedBody.data.studentId },
+      where: {
+        id: parsedBody.data.studentId,
+        role: "STUDENT",
+      },
       select: { id: true },
     }),
     parsedBody.data.problemId

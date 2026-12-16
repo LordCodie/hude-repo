@@ -15,6 +15,7 @@ import {
   parseParamsRequest,
 } from "@/lib/validations/request";
 import { idParamSchema } from "@/lib/validations/params";
+import { forumNudges } from "@/lib/services/forum";
 
 export const GET = withApiErrorHandling(async function GET(
   _request: Request,
@@ -37,6 +38,13 @@ export const GET = withApiErrorHandling(async function GET(
       problemId: true,
       createdAt: true,
       updatedAt: true,
+      problem: {
+        select: {
+          id: true,
+          title: true,
+          difficulty: true,
+        },
+      },
       author: { select: { id: true, name: true, role: true } },
       replies: {
         select: {
@@ -53,7 +61,14 @@ export const GET = withApiErrorHandling(async function GET(
   if (!post) {
     return errorResponse("Post not found", 404);
   }
-  return json(post);
+  return json({
+    ...post,
+    nudges: forumNudges(post.content),
+    replies: post.replies.map((reply) => ({
+      ...reply,
+      nudges: forumNudges(reply.content),
+    })),
+  });
 });
 
 async function findEditablePost(id: string) {

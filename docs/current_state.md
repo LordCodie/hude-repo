@@ -7,8 +7,9 @@ Last updated: 2026-12-16
 HuDe is a Next.js application for WeThinkCode_ students. The repository has
 completed its application foundation, core backend feature implementation,
 and initial feature-facing student pages. Sign-in, onboarding, dashboard,
-problems, submissions, profile, and leaderboard pages are implemented.
-Contribution, forum, and administrator page experiences remain future work.
+problems, submissions, profile, leaderboard, contribution, and forum browsing,
+creation, discussion-detail, and post-edit pages are implemented.
+Administrator page experiences remain future work.
 
 The current application is a single Next.js App Router project with:
 
@@ -98,6 +99,7 @@ The current application is a single Next.js App Router project with:
 ### 8. Isolated Pytest grading service
 
 - Added `runPytest()` behind a dedicated grading service.
+- Declared the Pytest runtime dependency in `requirements.txt`.
 - Creates a temporary grading directory per submission.
 - Writes the submitted solution and hidden test code to isolated files.
 - Runs Python with `-I` and `pytest` in a temporary working directory.
@@ -270,6 +272,91 @@ The current application is a single Next.js App Router project with:
 - Added loading and error boundaries and focused page/action tests for the
   implemented feature pages.
 
+### 21. Tutoring contribution creation page
+
+- Added the tutor-only `/contributions/new` page for peer tutors, lead tutors,
+  and administrators.
+- Added student selection with manual account-ID entry, excluding the current
+  tutor, and an optional selection of active problems.
+- Added duration, summary, and optional proof fields with client-side pending,
+  error, and success feedback.
+- Submits contribution logs through `POST /api/contributions`; successful logs
+  are created as `PENDING`.
+- The API rejects self-logging and validates that the assisted account has the
+  `STUDENT` role.
+- Added a loading state, page error boundary, and focused authorization and
+  option-loading tests.
+
+### 22. Tutoring contribution review page
+
+- Added the authenticated `/contributions` page for students, tutors, lead
+  tutors, and administrators.
+- Added role-aware filters for tutor, student, problem, and contribution
+  status, and loads visible logs through `GET /api/contributions`.
+- Added responsive contribution cards with tutor/student labels, duration,
+  summary, linked problem, proof, status, and awarded points.
+- Added verify/reject controls for lead tutors and administrators; students
+  may verify only logs submitted for themselves.
+- Uses `PATCH /api/contributions/[id]/verify` for state transitions, with
+  API-side authorization remaining authoritative.
+- Added pending, empty, retryable error, and post-action feedback states, plus
+  loading and error boundaries.
+
+### 23. Public forum listing page
+
+- Added the public `/forum` page with search by title or content and a linked
+  problem filter.
+- Loads posts from `GET /api/forum/posts` and displays authors, post previews,
+  linked problems, timestamps, and reply counts.
+- Added responsive discussion cards, a create-post link, loading and error
+  states, and a filter-aware empty state.
+- Added focused page and filter UI tests.
+
+### 24. Authenticated forum post creation
+
+- Added the authenticated `/forum/new` page with title, content, and optional
+  active-problem selection.
+- Submits post data to `POST /api/forum/posts` and redirects to the created
+  discussion.
+- Displays the hint-oriented nudges returned by the API before opening posts
+  that trigger them.
+- Added loading and error states plus focused authorization and form tests.
+
+### 25. Public forum discussion detail
+
+- Added the public `/forum/[id]` page, which loads post details and chronologically
+  ordered replies from `GET /api/forum/posts/[id]`.
+- Added authenticated reply creation through `POST /api/forum/posts/[id]/replies`.
+- Added a link from discussion posts to the dedicated post editor, plus inline
+  reply deletion actions for authors, lead tutors, and administrators; API
+  authorization remains authoritative.
+- Displays related problem details and hint-oriented nudges for post and reply
+  content, with an explicit sign-in path for unauthenticated readers.
+- Added responsive loading, empty, retryable error, and mutation feedback
+  states, plus route and API response tests.
+
+### 26. Forum post editing
+
+- Added the authenticated `/forum/[id]/edit` page with existing values loaded
+  from `GET /api/forum/posts/[id]`.
+- Added client validation and `PATCH /api/forum/posts/[id]` updates, with the
+  API enforcing author, lead-tutor, or administrator access.
+- Added confirmed `DELETE /api/forum/posts/[id]` actions and a link to the
+  editor from the discussion page.
+- Added responsive loading, missing-post, authorization, and error states,
+  plus focused page and API tests.
+
+### 27. Forum reply editing
+
+- Added the authenticated `/forum/[id]/replies/[replyId]/edit` page, loading
+  the current reply through `GET /api/forum/posts/[id]`.
+- Added reply updates through `PATCH /api/forum/posts/[id]/replies/[replyId]`
+  with client validation and server-side owner/moderator authorization.
+- Added confirmed reply deletion through
+  `DELETE /api/forum/posts/[id]/replies/[replyId]`.
+- Added an edit link from each reply, responsive loading and error feedback,
+  and focused route tests.
+
 ## Implemented API Surface
 
 | Area | Routes |
@@ -287,8 +374,7 @@ The current application is a single Next.js App Router project with:
 
 ## Current Limitations and Remaining Work
 
-- Contribution, forum, and administrator user-interface pages are not yet
-  implemented. The dashboard currently links to those planned routes.
+- Administrator user-interface pages are not yet implemented.
 - OTP delivery is only wired through an optional webhook; no production email
   provider is configured.
 - Grading currently executes a local Python/Pytest process. The architecture
@@ -297,17 +383,17 @@ The current application is a single Next.js App Router project with:
 - Database migrations require a configured PostgreSQL database.
 - No end-to-end browser test suite is configured. Route-handler and focused
   page/action tests are present.
-- The latest `npm test` run reports 173 passing tests, 2 failing grading-service
-  tests (which receive `ERROR` instead of the expected `PASSED` and `FAILED`
-  results), and 1 skipped database integration test.
+- The database integration test is skipped when `DATABASE_URL_TEST` is not
+  configured.
+- The latest `npm test` run reports 202 passing tests and 1 skipped database
+  integration test.
 - Production OTP delivery, deployment monitoring, and broader operational
   hardening still require configuration.
 
 ## Development Status
 
 The backend foundation, core API feature flows, and initial student-facing
-pages are implemented. Next work includes contribution, forum, and
-administrator pages, resolving the grading-service test failures, adding
+pages are implemented. Next work includes administrator pages, adding
 end-to-end testing, and production hardening.
 
 ## Backend Feature Approval Checklist
@@ -323,4 +409,4 @@ Before approving a backend feature, check:
 - [x] Is user ownership verified?
 - [x] Are sensitive fields excluded from responses?
 - [x] Are automated tests included?
-- [ ] Do the tests pass?
+- [x] Do the tests pass?

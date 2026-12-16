@@ -793,6 +793,57 @@ describe("API endpoint operations", () => {
     );
     await expectOk(response, 201);
     expect(prismaMock.contributionLog.create).toHaveBeenCalled();
+    expect(prismaMock.user.findUnique).toHaveBeenCalledWith({
+      where: {
+        id: otherId,
+        role: "STUDENT",
+      },
+      select: { id: true },
+    });
+  });
+
+  it("rejects logging assistance for yourself", async () => {
+    sessionMock.getSessionUser.mockResolvedValue({
+      ...student,
+      role: "PEER_TUTOR",
+    });
+
+    const response = await contributionCreate(
+      request("/api/contributions", "POST", {
+        studentId: id,
+        durationMinutes: 30,
+        summary: "Helped with a coding problem.",
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "A tutor cannot log their own assistance",
+    });
+    expect(prismaMock.user.findUnique).not.toHaveBeenCalled();
+    expect(prismaMock.contributionLog.create).not.toHaveBeenCalled();
+  });
+
+  it("rejects an assisted account that is not a student", async () => {
+    sessionMock.getSessionUser.mockResolvedValue({
+      ...student,
+      role: "PEER_TUTOR",
+    });
+    prismaMock.user.findUnique.mockResolvedValue(null);
+
+    const response = await contributionCreate(
+      request("/api/contributions", "POST", {
+        studentId: otherId,
+        durationMinutes: 30,
+        summary: "Helped with a coding problem.",
+      }),
+    );
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "Student not found",
+    });
+    expect(prismaMock.contributionLog.create).not.toHaveBeenCalled();
   });
 
   it("rejects invalid contribution fields", async () => {
@@ -858,7 +909,7 @@ describe("API endpoint operations", () => {
     prismaMock.forumPost.create.mockResolvedValue({
       id,
       title: "How should I approach this?",
-      content: "Can someone explain the approach?",
+      content: "Could someone explain this?\n```python\nprint(1)\n```",
       problemId: null,
       createdAt: new Date(),
       author: { id, name: "Student", role: "STUDENT" },
@@ -898,10 +949,11 @@ describe("API endpoint operations", () => {
     prismaMock.forumPost.findUnique.mockResolvedValue({
       id,
       title: "How should I approach this?",
-      content: "Can someone explain the approach?",
+      content: "Could someone explain this?\n```python\nprint(1)\n```",
       problemId: null,
       createdAt: new Date(),
       updatedAt: new Date(),
+      problem: null,
       author: { id, name: "Student", role: "STUDENT" },
       replies: [],
     });
@@ -909,8 +961,20 @@ describe("API endpoint operations", () => {
       request(`/api/forum/posts/${id}`),
       context({ id }),
     );
+    const body = await response.clone().json();
     await expectOk(response);
-    expect(prismaMock.forumPost.findUnique).toHaveBeenCalled();
+    expect(prismaMock.forumPost.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        select: expect.objectContaining({
+          replies: expect.objectContaining({
+            orderBy: { createdAt: "asc" },
+          }),
+        }),
+      }),
+    );
+    expect(body).toMatchObject({
+      nudges: ["Prefer a hint or explanation over a complete solution."],
+    });
   });
 
   it("updates a forum post", async () => {
@@ -1038,6 +1102,52 @@ describe("API endpoint operations", () => {
     expect(prismaMock.discussionReply.update).toHaveBeenCalled();
   });
 
+  it("allows a lead tutor to update another user's forum reply", async () => {
+    sessionMock.getSessionUser.mockResolvedValue({
+      ...student,
+      role: "LEAD_TUTOR",
+    });
+    prismaMock.discussionReply.findFirst.mockResolvedValue({
+      id: otherId,
+      authorId: otherId,
+    });
+    prismaMock.discussionReply.update.mockResolvedValue({
+      id: otherId,
+      content: "Updated hint by a lead tutor.",
+    });
+
+    const response = await forumReplyUpdate(
+      request(
+        `/api/forum/posts/${id}/replies/${otherId}`,
+        "PATCH",
+        { content: "Updated hint by a lead tutor." },
+      ),
+      context({ id, replyId: otherId }),
+    );
+
+    await expectOk(response);
+    expect(prismaMock.discussionReply.update).toHaveBeenCalled();
+  });
+
+  it("rejects updating another user's forum reply", async () => {
+    prismaMock.discussionReply.findFirst.mockResolvedValue({
+      id: otherId,
+      authorId: otherId,
+    });
+
+    const response = await forumReplyUpdate(
+      request(
+        `/api/forum/posts/${id}/replies/${otherId}`,
+        "PATCH",
+        { content: "Not my reply content." },
+      ),
+      context({ id, replyId: otherId }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(prismaMock.discussionReply.update).not.toHaveBeenCalled();
+  });
+
   it("deletes a forum reply", async () => {
     prismaMock.discussionReply.findFirst.mockResolvedValue({
       id: otherId,
@@ -1053,6 +1163,24 @@ describe("API endpoint operations", () => {
     );
     await expectOk(response);
     expect(prismaMock.discussionReply.delete).toHaveBeenCalled();
+  });
+
+  it("rejects deleting another user's forum reply", async () => {
+    prismaMock.discussionReply.findFirst.mockResolvedValue({
+      id: otherId,
+      authorId: otherId,
+    });
+
+    const response = await forumReplyDelete(
+      request(
+        `/api/forum/posts/${id}/replies/${otherId}`,
+        "DELETE",
+      ),
+      context({ id, replyId: otherId }),
+    );
+
+    expect(response.status).toBe(403);
+    expect(prismaMock.discussionReply.delete).not.toHaveBeenCalled();
   });
 
   it("updates a user role", async () => {

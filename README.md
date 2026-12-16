@@ -1,8 +1,8 @@
 # HuDe
 
 HuDe is a peer-to-peer coding tutoring platform for WeThinkCode_ students.
-This repository currently contains the approved application foundation only;
-application features are intentionally not implemented yet.
+The application includes authentication, onboarding, coding problems and
+submissions, peer-tutor contributions, a points leaderboard, and discussions.
 
 ## Architecture
 
@@ -27,38 +27,49 @@ backend framework is required.
 - Node.js 20.9 or newer
 - npm
 - PostgreSQL 14 or newer
-- Python 3 and Pytest for the future grading integration
+- Python 3 and a virtual environment for the Pytest grading service
 
 ## Setup
 
-1. Install dependencies:
+1. Set up the Python grading environment:
+
+   ```bash
+   python3 -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+   ```
+
+   Keep the virtual environment activated while running the app or tests so
+   the grading service uses its Pytest installation.
+
+2. Install Node.js dependencies:
 
    ```bash
    npm install
    ```
 
-2. Copy the environment template:
+3. Copy the environment template:
 
    ```bash
    cp .env.example .env
    ```
 
-3. Replace the placeholder values in `.env` with your local PostgreSQL
+4. Replace the placeholder values in `.env` with your local PostgreSQL
    connection details and a generated Auth.js secret.
 
-4. Generate the Prisma client:
+5. Generate the Prisma client:
 
    ```bash
    npm run db:generate
    ```
 
-5. Apply database migrations:
+6. Apply database migrations:
 
    ```bash
    npm run db:migrate
    ```
 
-6. Start the development server:
+7. Start the development server:
 
    ```bash
    npm run dev
