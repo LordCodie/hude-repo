@@ -22,13 +22,29 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/profile/profile-form", () => ({
   ProfileForm: ({
     name,
-    role,
+    campus,
+    linkedinUrl,
+    interestingFact,
   }: {
     name: string;
-    role: string;
+    campus: string | null;
+    linkedinUrl: string | null;
+    interestingFact: string | null;
   }) => (
-    <div data-name={name} data-role={role} />
+    <div
+      data-name={name}
+      data-campus={campus}
+      data-linkedin-url={linkedinUrl}
+      data-interesting-fact={interestingFact}
+    />
   ),
+}));
+vi.mock("@/components/profile/user-avatar", () => ({
+  UserAvatar: ({
+    avatarKey,
+  }: {
+    avatarKey: string | null;
+  }) => <div data-avatar-key={avatarKey} />,
 }));
 
 import ProfilePage from "./page";
@@ -46,13 +62,17 @@ describe("ProfilePage", () => {
       name: "Student",
       email: "student@wethinkcode.co.za",
       role: "STUDENT",
-      avatarKey: "student-blue",
+      avatarKey: "bear",
+      campus: "OTHER",
+      campusOther: "West Campus",
+      linkedinUrl: "https://www.linkedin.com/in/student",
+      interestingFact: "I enjoy solving Rubik's cubes.",
       points: 25,
       onboardingComplete: true,
     });
   });
 
-  it("renders profile details and role-aware form props", async () => {
+  it("renders profile details and the selected avatar", async () => {
     const page = await ProfilePage();
     const html = renderToStaticMarkup(page);
 
@@ -60,8 +80,19 @@ describe("ProfilePage", () => {
     expect(html).toContain("student@wethinkcode.co.za");
     expect(html).toContain("Student");
     expect(html).toContain("25");
+    expect(html).toContain("West Campus");
+    expect(html).toContain('href="https://www.linkedin.com/in/student"');
+    expect(html).toContain("View LinkedIn profile");
+    expect(html).toContain("I enjoy solving Rubik&#x27;s cubes.");
     expect(html).toContain('data-name="Student"');
-    expect(html).toContain('data-role="STUDENT"');
+    expect(html).toContain('data-campus="OTHER"');
+    expect(html).toContain(
+      'data-linkedin-url="https://www.linkedin.com/in/student"',
+    );
+    expect(html).toContain(
+      "data-interesting-fact=\"I enjoy solving Rubik&#x27;s cubes.\"",
+    );
+    expect(html).toContain('data-avatar-key="bear"');
   });
 
   it("redirects a missing profile to sign-in", async () => {

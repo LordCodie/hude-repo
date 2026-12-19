@@ -35,7 +35,13 @@ export const contributionListQuerySchema = z.strictObject({
   tutorId: optionalCuid,
   studentId: optionalCuid,
   problemId: optionalCuid,
-  status: z.enum(["PENDING", "VERIFIED", "REJECTED"]).optional(),
+});
+
+export const contributionSheetQuerySchema = z.strictObject({
+  month: z
+    .string()
+    .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+    .optional(),
 });
 
 export const leaderboardQuerySchema = z.strictObject({

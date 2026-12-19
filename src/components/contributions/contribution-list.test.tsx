@@ -23,9 +23,9 @@ describe("ContributionList", () => {
         problems={[]}
       />,
     );
-    const reviewerMarkup = renderToStaticMarkup(
+    const leadTutorMarkup = renderToStaticMarkup(
       <ContributionList
-        currentUserId="reviewer-id"
+        currentUserId="lead-tutor-id"
         role="LEAD_TUTOR"
         students={[]}
         tutors={[]}
@@ -37,11 +37,11 @@ describe("ContributionList", () => {
     expect(studentMarkup).not.toContain('id="studentId"');
     expect(tutorMarkup).toContain('id="studentId"');
     expect(tutorMarkup).not.toContain('id="tutorId"');
-    expect(reviewerMarkup).toContain('id="tutorId"');
-    expect(reviewerMarkup).toContain('id="studentId"');
+    expect(leadTutorMarkup).toContain('id="tutorId"');
+    expect(leadTutorMarkup).toContain('id="studentId"');
   });
 
-  it("renders status and problem filters with a loading state", () => {
+  it("renders a problem filter without in-app approval controls", () => {
     const html = renderToStaticMarkup(
       <ContributionList
         currentUserId="student-id"
@@ -53,7 +53,9 @@ describe("ContributionList", () => {
     );
 
     expect(html).toContain('id="problemId"');
-    expect(html).toContain('id="status"');
+    expect(html).not.toContain('id="status"');
+    expect(html).not.toContain("Verify log");
+    expect(html).not.toContain("Reject log");
     expect(html).toContain("Loading contribution logs");
   });
 });

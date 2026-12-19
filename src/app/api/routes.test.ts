@@ -28,6 +28,7 @@ const prismaMock = vi.hoisted(() => ({
   },
   contributionLog: {
     findMany: vi.fn(),
+    findFirst: vi.fn(),
     create: vi.fn(),
   },
   forumPost: {
@@ -56,11 +57,11 @@ const serviceMock = vi.hoisted(() => ({
   saveGradingResult: vi.fn(),
   submitProblem: vi.fn(),
   runPytest: vi.fn(),
-  resolveContribution: vi.fn(),
   calculateLeaderboard: vi.fn(),
   checkDatabaseConnection: vi.fn(),
   submitTutorApplication: vi.fn(),
   reviewTutorApplication: vi.fn(),
+  createContributionSheet: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => sessionMock);
@@ -76,9 +77,6 @@ vi.mock("@/lib/services/submission.service", () => ({
 vi.mock("@/lib/services/grading.service", () => ({
   runPytest: serviceMock.runPytest,
 }));
-vi.mock("@/lib/services/contribution.service", () => ({
-  resolveContribution: serviceMock.resolveContribution,
-}));
 vi.mock("@/lib/services/leaderboard.service", () => ({
   calculateLeaderboard: serviceMock.calculateLeaderboard,
 }));
@@ -89,13 +87,16 @@ vi.mock("@/lib/services/tutor-application.service", () => ({
 vi.mock("@/lib/db/health", () => ({
   checkDatabaseConnection: serviceMock.checkDatabaseConnection,
 }));
+vi.mock("@/lib/services/contribution-sheet.service", () => ({
+  createContributionSheet: serviceMock.createContributionSheet,
+}));
 
 import { POST as otpRequest } from "./auth/otp/request/route";
 import {
   GET as contributionList,
   POST as contributionCreate,
 } from "./contributions/route";
-import { PATCH as contributionVerify } from "./contributions/[id]/verify/route";
+import { GET as contributionSheetDownload } from "./contributions/sheet/route";
 import { GET as forumPostList, POST as forumPostCreate } from "./forum/posts/route";
 import {
   GET as forumPostDetail,
@@ -135,6 +136,13 @@ const student = {
   email: "student@wethinkcode.co.za",
   role: "STUDENT" as const,
   sessionVersion: 0,
+};
+const validContribution = {
+  studentId: otherId,
+  sessionDate: "2026-12-14",
+  timeIn: "08:00",
+  timeOut: "08:30",
+  summary: "Helped with a coding problem.",
 };
 const admin = {
   ...student,
@@ -260,20 +268,8 @@ describe("API endpoint operations", () => {
       () =>
         contributionCreate(
           request("/api/contributions", "POST", {
-            studentId: otherId,
-            durationMinutes: 30,
-            summary: "Helped with a coding problem.",
+            ...validContribution,
           }),
-        ),
-    ],
-    [
-      "contribution verify",
-      () =>
-        contributionVerify(
-          request(`/api/contributions/${id}/verify`, "PATCH", {
-            status: "VERIFIED",
-          }),
-          context({ id }),
         ),
     ],
     [
@@ -419,6 +415,69 @@ describe("API endpoint operations", () => {
     expect(prismaMock.user.update).toHaveBeenCalled();
   });
 
+  it("updates the current user's campus through the profile API", async () => {
+    prismaMock.user.update.mockResolvedValue({
+      id,
+      campus: "OTHER",
+      campusOther: "West Campus",
+    });
+    const response = await profileUpdate(
+      request("/api/me", "PATCH", {
+        campus: "OTHER",
+        campusOther: "West Campus",
+      }),
+    );
+    await expectOk(response);
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          campus: "OTHER",
+          campusOther: "West Campus",
+        },
+      }),
+    );
+  });
+
+  it("updates the current user's LinkedIn profile through the profile API", async () => {
+    prismaMock.user.update.mockResolvedValue({
+      id,
+      linkedinUrl: "https://www.linkedin.com/in/student",
+    });
+    const response = await profileUpdate(
+      request("/api/me", "PATCH", {
+        linkedinUrl: "https://www.linkedin.com/in/student",
+      }),
+    );
+    await expectOk(response);
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          linkedinUrl: "https://www.linkedin.com/in/student",
+        },
+      }),
+    );
+  });
+
+  it("updates the current user's interesting fact through the profile API", async () => {
+    prismaMock.user.update.mockResolvedValue({
+      id,
+      interestingFact: "I enjoy solving Rubik's cubes.",
+    });
+    const response = await profileUpdate(
+      request("/api/me", "PATCH", {
+        interestingFact: "I enjoy solving Rubik's cubes.",
+      }),
+    );
+    await expectOk(response);
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: {
+          interestingFact: "I enjoy solving Rubik's cubes.",
+        },
+      }),
+    );
+  });
+
   it("rejects unknown profile fields", async () => {
     const response = await profileUpdate(
       request("/api/me", "PATCH", {
@@ -439,17 +498,28 @@ describe("API endpoint operations", () => {
   });
 
   it("updates the current avatar", async () => {
+    sessionMock.getSessionUser.mockResolvedValue(student);
     prismaMock.user.update.mockResolvedValue({
       id,
-      avatarKey: "student-1",
+      avatarKey: "hacker",
     });
     const response = await avatarUpdate(
       request("/api/me/avatar", "PATCH", {
-        avatarKey: "student-1",
+        avatarKey: "hacker",
       }),
     );
     await expectOk(response);
     expect(prismaMock.user.update).toHaveBeenCalled();
+  });
+
+  it("rejects avatar keys without a public image", async () => {
+    const response = await avatarUpdate(
+      request("/api/me/avatar", "PATCH", {
+        avatarKey: "student-blue",
+      }),
+    );
+    await expectBadRequest(response);
+    expect(prismaMock.user.update).not.toHaveBeenCalled();
   });
 
   it("lists problems", async () => {
@@ -736,6 +806,15 @@ describe("API endpoint operations", () => {
     expect(prismaMock.contributionLog.findMany).toHaveBeenCalled();
   });
 
+  it("does not accept in-app contribution approval status filters", async () => {
+    const response = await contributionList(
+      request("/api/contributions?status=VERIFIED"),
+    );
+
+    await expectBadRequest(response);
+    expect(prismaMock.contributionLog.findMany).not.toHaveBeenCalled();
+  });
+
   it("excludes internal contribution fields", async () => {
     prismaMock.contributionLog.findMany.mockResolvedValue([
       {
@@ -743,13 +822,12 @@ describe("API endpoint operations", () => {
         tutorId: id,
         studentId: id,
         problemId: null,
+        sessionDate: new Date("2026-12-14T00:00:00.000Z"),
+        timeIn: "08:00",
+        timeOut: "08:30",
         durationMinutes: 30,
         summary: "Helped.",
         proof: null,
-        status: "PENDING",
-        verifierId: null,
-        verifiedAt: null,
-        pointsAwarded: 0,
         createdAt: new Date(),
         sessionVersion: 99,
       },
@@ -761,7 +839,14 @@ describe("API endpoint operations", () => {
 
     await expectOk(response);
     const call = prismaMock.contributionLog.findMany.mock.calls[0]?.[0];
+    expect(call.select).toHaveProperty("sessionDate", true);
+    expect(call.select).toHaveProperty("timeIn", true);
+    expect(call.select).toHaveProperty("timeOut", true);
     expect(call.select).not.toHaveProperty("sessionVersion");
+    expect(call.select).not.toHaveProperty("status");
+    expect(call.select).not.toHaveProperty("verifierId");
+    expect(call.select).not.toHaveProperty("verifiedAt");
+    expect(call.select).not.toHaveProperty("pointsAwarded");
   });
 
   it("rejects reading another user's contribution logs", async () => {
@@ -790,17 +875,25 @@ describe("API endpoint operations", () => {
       studentId: otherId,
       durationMinutes: 30,
       summary: "Helped with a coding problem.",
-      status: "PENDING",
     });
     const response = await contributionCreate(
       request("/api/contributions", "POST", {
-        studentId: otherId,
-        durationMinutes: 30,
-        summary: "Helped with a coding problem.",
+        ...validContribution,
       }),
     );
     await expectOk(response, 201);
     expect(prismaMock.contributionLog.create).toHaveBeenCalled();
+    const call = prismaMock.contributionLog.create.mock.calls[0]?.[0];
+    expect(call.data.status).toBe("PENDING");
+    expect(call.data.sessionDate).toEqual(
+      new Date("2026-12-14T00:00:00.000Z"),
+    );
+    expect(call.data.timeIn).toBe("08:00");
+    expect(call.data.timeOut).toBe("08:30");
+    expect(call.data.durationMinutes).toBe(30);
+    expect(call.select).not.toHaveProperty("status");
+    expect(call.select).not.toHaveProperty("verifierId");
+    expect(call.select).not.toHaveProperty("pointsAwarded");
     expect(prismaMock.user.findUnique).toHaveBeenCalledWith({
       where: {
         id: otherId,
@@ -818,9 +911,8 @@ describe("API endpoint operations", () => {
 
     const response = await contributionCreate(
       request("/api/contributions", "POST", {
+        ...validContribution,
         studentId: id,
-        durationMinutes: 30,
-        summary: "Helped with a coding problem.",
       }),
     );
 
@@ -841,9 +933,7 @@ describe("API endpoint operations", () => {
 
     const response = await contributionCreate(
       request("/api/contributions", "POST", {
-        studentId: otherId,
-        durationMinutes: 30,
-        summary: "Helped with a coding problem.",
+        ...validContribution,
       }),
     );
 
@@ -861,9 +951,23 @@ describe("API endpoint operations", () => {
     });
     const response = await contributionCreate(
       request("/api/contributions", "POST", {
-        studentId: otherId,
-        durationMinutes: 2,
-        summary: "Too short",
+        ...validContribution,
+        timeIn: "07:59",
+      }),
+    );
+    await expectBadRequest(response);
+    expect(prismaMock.contributionLog.create).not.toHaveBeenCalled();
+  });
+
+  it("does not accept a client-supplied contribution duration", async () => {
+    sessionMock.getSessionUser.mockResolvedValue({
+      ...student,
+      role: "PEER_TUTOR",
+    });
+    const response = await contributionCreate(
+      request("/api/contributions", "POST", {
+        ...validContribution,
+        durationMinutes: 1,
       }),
     );
     await expectBadRequest(response);
@@ -884,19 +988,71 @@ describe("API endpoint operations", () => {
     expect(prismaMock.contributionLog.create).not.toHaveBeenCalled();
   });
 
-  it("verifies a contribution log", async () => {
-    serviceMock.resolveContribution.mockResolvedValue({
-      id,
-      status: "VERIFIED",
+  it("downloads the latest monthly contribution sheet for the current tutor", async () => {
+    sessionMock.getSessionUser.mockResolvedValue({
+      ...student,
+      role: "PEER_TUTOR",
     });
-    const response = await contributionVerify(
-      request(`/api/contributions/${id}/verify`, "PATCH", {
-        status: "VERIFIED",
-      }),
-      context({ id }),
+    prismaMock.contributionLog.findFirst.mockResolvedValue({
+      sessionDate: new Date("2026-12-14T00:00:00.000Z"),
+    });
+    prismaMock.contributionLog.findMany.mockResolvedValue([
+      {
+        sessionDate: new Date("2026-12-14T00:00:00.000Z"),
+        timeIn: "08:00",
+        timeOut: "08:30",
+        durationMinutes: 30,
+        summary: "Helped with a coding problem.",
+        proof: null,
+        student: { name: "Assisted Student" },
+        problem: null,
+      },
+    ]);
+    prismaMock.user.findUnique.mockResolvedValue({
+      name: "Peer Tutor",
+      role: "PEER_TUTOR",
+    });
+    serviceMock.createContributionSheet.mockResolvedValue(
+      new Uint8Array([0x50, 0x4b]),
     );
-    await expectOk(response);
-    expect(serviceMock.resolveContribution).toHaveBeenCalled();
+
+    const response = await contributionSheetDownload(
+      request("/api/contributions/sheet"),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain(
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    );
+    expect(response.headers.get("content-disposition")).toContain(
+      "HuDe_Monthly_Evidence_Sheet_2026-12.docx",
+    );
+    expect(prismaMock.contributionLog.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          tutorId: id,
+          sessionDate: {
+            gte: new Date("2026-12-01T00:00:00.000Z"),
+            lt: new Date("2027-01-01T00:00:00.000Z"),
+          },
+        }),
+      }),
+    );
+    expect(serviceMock.createContributionSheet).toHaveBeenCalledWith(
+      expect.objectContaining({
+        month: "2026-12",
+        tutor: { name: "Peer Tutor", role: "PEER_TUTOR" },
+      }),
+    );
+  });
+
+  it("rejects monthly sheet downloads for students", async () => {
+    const response = await contributionSheetDownload(
+      request("/api/contributions/sheet"),
+    );
+
+    expect(response.status).toBe(403);
+    expect(prismaMock.contributionLog.findMany).not.toHaveBeenCalled();
   });
 
   it("reads the leaderboard", async () => {

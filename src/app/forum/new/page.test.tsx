@@ -22,8 +22,17 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/forum/forum-post-create-form", () => ({
-  ForumPostCreateForm: ({ problems }: { problems: { id: string }[] }) => (
-    <div data-problems={problems.map(({ id }) => id).join(",")} />
+  ForumPostCreateForm: ({
+    problems,
+    selectedProblemId,
+  }: {
+    problems: { id: string }[];
+    selectedProblemId?: string;
+  }) => (
+    <div
+      data-problems={problems.map(({ id }) => id).join(",")}
+      data-selected-problem={selectedProblemId}
+    />
   ),
 }));
 
@@ -41,7 +50,9 @@ describe("NewForumPostPage", () => {
   });
 
   it("renders the post form with problem options for an authenticated user", async () => {
-    const page = await NewForumPostPage();
+    const page = await NewForumPostPage({
+      searchParams: Promise.resolve({}),
+    });
     const html = renderToStaticMarkup(page);
 
     expect(html).toContain("Start a discussion");
@@ -59,13 +70,26 @@ describe("NewForumPostPage", () => {
     );
   });
 
+  it("preselects a problem when opened from its problem page", async () => {
+    const problemId = "ck1234567890abcdefghijkl";
+    mocks.findProblems.mockResolvedValue([{ id: problemId }]);
+    const page = await NewForumPostPage({
+      searchParams: Promise.resolve({ problemId }),
+    });
+    const html = renderToStaticMarkup(page);
+
+    expect(html).toContain(`data-selected-problem="${problemId}"`);
+  });
+
   it("redirects unauthenticated users to sign-in", async () => {
     mocks.getSessionUser.mockResolvedValue(null);
     mocks.redirect.mockImplementation((path: string) => {
       throw new Error(`redirect:${path}`);
     });
 
-    await expect(NewForumPostPage()).rejects.toThrow("redirect:/sign-in");
+    await expect(
+      NewForumPostPage({ searchParams: Promise.resolve({}) }),
+    ).rejects.toThrow("redirect:/sign-in");
     expect(mocks.findProblems).not.toHaveBeenCalled();
   });
 });

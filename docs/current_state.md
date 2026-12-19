@@ -1,17 +1,18 @@
 # HuDe Current Application Development State
 
-Last updated: 2026-12-16
+Last updated: 2026-12-19
 
 ## Current Summary
 
 HuDe is a Next.js application for WeThinkCode_ students. The repository has
 completed its application foundation, core backend feature implementation,
-and initial feature-facing student pages. Sign-in, onboarding, dashboard,
-problems, submissions, profile, leaderboard, contribution, and forum browsing,
-creation, discussion-detail, and post-edit pages are implemented.
+and feature-facing student pages. Sign-in, onboarding, dashboard, problems,
+submissions, profile, leaderboard, contribution, and forum browsing, creation,
+discussion-detail, and post-edit pages are implemented.
 The administrator user-role management page and searchable user listing are
 implemented, along with a student peer-tutor application and administrator
-review workflow.
+review workflow. The interface uses a high-contrast dark teal palette, animated
+headings, and page-specific photographic backgrounds.
 
 The current application is a single Next.js App Router project with:
 
@@ -58,7 +59,10 @@ The current application is a single Next.js App Router project with:
 - Added role, difficulty, submission-status, and contribution-status enums.
 - Added indexes, uniqueness constraints, and foreign-key relationships.
 - Added committed migrations for the initial schema, OTP request limits,
-  authorization controls, problem-history protection, and tutor applications.
+  authorization controls, problem-history protection, tutor applications,
+  campus, LinkedIn URL, interesting fact, and contribution session hours.
+- Applied the campus, LinkedIn URL, and interesting-fact migrations to the
+  configured database.
 - Added a shared Prisma client using the PostgreSQL adapter.
 
 ### 4. Authentication and authorization
@@ -86,8 +90,14 @@ The current application is a single Next.js App Router project with:
 - Implemented `GET /api/me`.
 - Implemented `PATCH /api/me` for allowed profile updates.
 - Implemented `PATCH /api/me/avatar`.
-- Prevented tutor-only avatars from being selected by users without a tutor
-  role.
+- Added campus selection to onboarding and profile updates for all account
+  roles, with a custom campus name required for `OTHER`.
+- Added an optional LinkedIn profile URL to onboarding and profile updates for
+  all account roles.
+- Added an optional 200-character interesting fact to onboarding and profile
+  updates for all account roles.
+- Validated avatar selections against the seven images provided in
+  `public/avatars`; all roles can choose any supplied image.
 - Scoped profile operations to the authenticated user.
 
 ### 7. Coding problem APIs
@@ -131,20 +141,23 @@ The current application is a single Next.js App Router project with:
 
 - Implemented `GET /api/contributions` with role-aware filtering.
 - Implemented `POST /api/contributions` for tutor roles.
-- Validates the assisted student and optional problem.
+- Validates the assisted student, optional problem, session date, and session
+  times.
+- Restricts hours to weekdays, 08:00–17:00 South African time, and calculates
+  session duration from the time-in/time-out values.
 - Prevents tutors from logging their own assistance.
 - Creates logs with `PENDING` status.
-- Implemented `PATCH /api/contributions/[id]/verify`.
-- Allows the assisted student or lead-tutor/admin to resolve a log.
-- Prevents repeated resolution.
-- Awards contribution points only once when a log is verified.
-- Stores verifier and verification timestamp.
+- Does not provide an approval endpoint; only IDC approves official log sheets
+  submitted directly to supervisors.
+- Implemented `GET /api/contributions/sheet` to generate an editable monthly
+  Word evidence sheet from the current tutor's saved logs.
 
 ### 11. Unified leaderboard API
 
 - Implemented `GET /api/leaderboard`.
 - Supports role and timeframe filters.
-- Combines first-pass problem points and verified contribution points.
+- Includes first-pass problem points and previously awarded contribution
+  points. HuDe no longer awards points by approving contribution logs.
 - Supports all-time, seven-day, and thirty-day views.
 - Ranks users by points.
 
@@ -174,7 +187,8 @@ The current application is a single Next.js App Router project with:
 - Added Prisma 7 migration deployment, status, reset, and seed scripts.
 - Configured the development seed through `prisma.config.ts`.
 - Added an idempotent development seed for users, a problem, a problem pass,
-  a verified contribution, and forum content.
+  a pending contribution log, and forum content. Official log-sheet approval
+  takes place outside HuDe through IDC.
 - Added runtime `DATABASE_URL` validation.
 - Added a database health check route at `GET /api/health/database`.
 - Added a dedicated `DATABASE_URL_TEST` integration-test workflow.
@@ -188,7 +202,8 @@ The current application is a single Next.js App Router project with:
 - Added database-backed per-email and per-IP OTP request limits.
 - Added a two-step sign-in page with OTP request and verification forms.
 - Added server actions for OTP delivery and credentials sign-in.
-- Added a protected onboarding page for display name and avatar selection.
+- Added a protected onboarding page where new accounts choose a display name,
+  campus, avatar, and optional LinkedIn URL and interesting fact.
 - Added a protected dashboard page and server-side sign-out action.
 - Added server-side session guards for authenticated pages.
 - Refreshes the JWT role from the database on session callbacks.
@@ -228,18 +243,18 @@ The current application is a single Next.js App Router project with:
 
 - Extracted first-pass point awards into a transactional submission service.
 - Added explicit submission state-transition validation.
-- Extracted contribution resolution into a transactional service.
-- Preserved verify-only behavior for assisted students; lead tutors/admins may
-  verify or reject.
+- Removed contribution approval and rejection from HuDe; tutors submit official
+  log sheets directly to supervisors, and only IDC may approve them.
 - Added typed domain errors for invalid state, missing resources, conflicts,
   and forbidden operations.
 - Extracted leaderboard calculation into a service.
 - Time-based leaderboards now use `ProblemPass.createdAt` and stored
   `pointsAwarded` values.
-- Verified contribution rankings now use stored `pointsAwarded` values.
+- Previously awarded contribution points remain historical; HuDe no longer
+  awards points through in-app log approval.
 - Changed problem submission/pass foreign keys to `RESTRICT` so problem
   history cannot be deleted through the database.
-- Added focused first-pass, contribution-resolution, state-transition, and
+- Added focused first-pass, contribution API, state-transition, and
   historical-leaderboard tests.
 
 ### 19. Centralized error handling
@@ -264,15 +279,32 @@ The current application is a single Next.js App Router project with:
 - Added the authenticated root redirect to sign-in, onboarding, or dashboard.
 - Expanded sign-in, onboarding, and dashboard pages with responsive layouts
   and role-aware feature navigation.
+- Applied a high-contrast dark teal theme based on `#042A2B`, `#5EB1BF`,
+  `#54F2F2`, and `#FCFCFC`.
+- Recreated the HuDe wordmark as an inline SVG and added a full-width,
+  single-column dashboard feature list with detailed descriptions, icons, and
+  contextual navigation labels.
+- Added subtle fade-up heading animations with support for reduced-motion
+  preferences.
+- Added a dark-overlay background image to app pages. The sign-in and onboarding
+  pages use the resource-database image; dashboard, admin, contributions,
+  forum, leaderboard, problems, profile, submissions, and tutor-application
+  sections each use a distinct image from `public/background_images`.
+- Applied each section's background consistently to its pages, loading states,
+  and error states while retaining a mobile-friendly scrolling background.
 - Added `/problems` with search, difficulty and completion filters, plus
   `/problems/[id]` with starter code, submission history, and solution
   submission.
+- Added a problem-specific forum to `/problems/[id]`, with problem-linked
+  questions, a pre-linked question form, and links into reply threads.
+- Replaced the solution textarea with a Python-aware, syntax-highlighted editor
+  with line numbers, four-space indentation, and automatic indentation.
 - Added tutor-only `/problems/new` and `/problems/[id]/edit` pages for creating,
   updating, and archiving problems.
 - Added authenticated `/submissions` history and `/submissions/[id]` detail
   pages, including reviewer access where permitted.
-- Added `/profile` for viewing and updating profile details, display name, and
-  avatar.
+- Added `/profile` for viewing and updating profile details, display name,
+  campus, avatar, LinkedIn URL, and interesting fact.
 - Added `/leaderboard` with role and timeframe filters.
 - Added loading and error boundaries and focused page/action tests for the
   implemented feature pages.
@@ -283,29 +315,36 @@ The current application is a single Next.js App Router project with:
   and administrators.
 - Added student selection with manual account-ID entry, excluding the current
   tutor, and an optional selection of active problems.
-- Added duration, summary, and optional proof fields with client-side pending,
-  error, and success feedback.
+- Added date, time-in/time-out, summary, and optional proof fields with
+  client-side pending, error, and success feedback.
+- Restricts logged hours to weekdays between 08:00 and 17:00 South African
+  time; the API calculates duration.
 - Submits contribution logs through `POST /api/contributions`; successful logs
   are created as `PENDING`.
+- Provides a download link to the updated month's editable Word evidence sheet
+  after a log is saved.
+- Instructs tutors to send their official log sheets directly to supervisors
+  for IDC approval; HuDe does not approve or reject contribution logs.
 - The API rejects self-logging and validates that the assisted account has the
   `STUDENT` role.
 - Added a loading state, page error boundary, and focused authorization and
   option-loading tests.
 
-### 22. Tutoring contribution review page
+### 22. Tutoring contribution log page
 
 - Added the authenticated `/contributions` page for students, tutors, lead
   tutors, and administrators.
-- Added role-aware filters for tutor, student, problem, and contribution
-  status, and loads visible logs through `GET /api/contributions`.
+- Added role-aware filters for tutor, student, and problem, and loads visible
+  logs through `GET /api/contributions`.
 - Added responsive contribution cards with tutor/student labels, duration,
-  summary, linked problem, proof, status, and awarded points.
-- Added verify/reject controls for lead tutors and administrators; students
-  may verify only logs submitted for themselves.
-- Uses `PATCH /api/contributions/[id]/verify` for state transitions, with
-  API-side authorization remaining authoritative.
-- Added pending, empty, retryable error, and post-action feedback states, plus
-  loading and error boundaries.
+  summary, linked problem, and proof.
+- Added latest-month and selected-month Word sheet downloads from saved logs;
+  unavailable participant details and signatures are left blank for completion
+  in Word.
+- Explicitly states that only IDC approves official log sheets outside HuDe;
+  there are no in-app verify/reject controls.
+- Added empty, retryable error, and loading states, plus loading and error
+  boundaries.
 
 ### 23. Public forum listing page
 
@@ -412,7 +451,7 @@ The current application is a single Next.js App Router project with:
 | Problems | `GET /api/problems`, `POST /api/problems`, `GET /api/problems/[id]`, `PATCH /api/problems/[id]` |
 | Grading | `POST /api/problems/[id]/submit` |
 | Submissions | `GET /api/submissions`, `GET /api/submissions/[id]` |
-| Contributions | `GET /api/contributions`, `POST /api/contributions`, `PATCH /api/contributions/[id]/verify` |
+| Contributions | `GET /api/contributions`, `POST /api/contributions`, `GET /api/contributions/sheet` |
 | Leaderboard | `GET /api/leaderboard` |
 | Forum | `GET /api/forum/posts`, `POST /api/forum/posts`, `GET /api/forum/posts/[id]`, `PATCH /api/forum/posts/[id]`, `DELETE /api/forum/posts/[id]`, `POST /api/forum/posts/[id]/replies`, `PATCH /api/forum/posts/[id]/replies/[replyId]`, `DELETE /api/forum/posts/[id]/replies/[replyId]` |
 
@@ -428,12 +467,19 @@ The current application is a single Next.js App Router project with:
   page/action tests are present.
 - The database integration test is skipped when `DATABASE_URL_TEST` is not
   configured.
-- The latest full `npm test` run reports 239 passing tests and 1 skipped
-  database integration test. Activate the project `.venv` or set `PYTHON_BIN`
-  to its Python executable before running grading tests.
+- Latest focused contribution, API, page, validation, and Word-sheet tests
+  pass (106 tests); typecheck, lint, and production build also pass. The
+  generated Word document was checked as a valid DOCX archive with expected
+  session content. A full test run previously reported two grading-service
+  failures because Python's `pytest` module was unavailable; activate the
+  project `.venv` or set `PYTHON_BIN` to its Python executable before running
+  grading tests.
 - The tutor-application migration is committed but has not been applied to the
   configured database. Run `npm run db:migrate:deploy` before using the new
   application pages against that database.
+- The contribution session-hours migration is committed but has not been
+  applied to the configured database. Deploy migrations before recording new
+  tutoring sessions or generating monthly sheets.
 - Production OTP delivery, deployment monitoring, and broader operational
   hardening still require configuration.
 
@@ -441,9 +487,12 @@ The current application is a single Next.js App Router project with:
 
 The backend foundation, core API feature flows, student-facing pages, peer
 tutor application/review workflow, and administrator user-management pages
-are implemented. Next work includes applying the tutor-application migration
-to the configured database, adding end-to-end testing, and production
-hardening.
+are implemented. Tutors record contribution logs in HuDe and submit their
+official log sheets directly to supervisors for IDC approval; HuDe has no
+contribution approval workflow. Monthly sheets are editable Word documents
+generated from saved sessions. Next work includes deploying the pending
+tutor-application and contribution-hours migrations, adding end-to-end testing,
+and production hardening.
 
 ## Backend Feature Approval Checklist
 

@@ -28,7 +28,7 @@ describe("profile service", () => {
       name: "Student",
       email: "student@wethinkcode.co.za",
       role: "STUDENT",
-      avatarKey: "student-blue",
+      avatarKey: "bear",
       points: 25,
       onboardingComplete: true,
       sessionVersion: 99,
@@ -60,17 +60,66 @@ describe("profile service", () => {
     );
   });
 
-  it("updates an avatar", async () => {
+  it("clears the custom campus when selecting a listed campus", async () => {
     prismaMock.user.update.mockResolvedValue({
       id: "user-id",
-      avatarKey: "student-green",
+      campus: "ROSEBANK",
+      campusOther: null,
     });
 
-    await updateAvatar("user-id", "student-green");
+    await updateProfile("user-id", { campus: "ROSEBANK" });
 
     expect(prismaMock.user.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        data: { avatarKey: "student-green" },
+        data: {
+          campus: "ROSEBANK",
+          campusOther: null,
+        },
+      }),
+    );
+  });
+
+  it("updates or clears a LinkedIn profile URL", async () => {
+    prismaMock.user.update.mockResolvedValue({
+      id: "user-id",
+      linkedinUrl: null,
+    });
+
+    await updateProfile("user-id", { linkedinUrl: null });
+
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { linkedinUrl: null },
+      }),
+    );
+  });
+
+  it("updates an interesting fact and preserves empty-value clearing", async () => {
+    prismaMock.user.update.mockResolvedValue({
+      id: "user-id",
+      interestingFact: null,
+    });
+
+    await updateProfile("user-id", { interestingFact: null });
+
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { interestingFact: null },
+      }),
+    );
+  });
+
+  it("updates an avatar", async () => {
+    prismaMock.user.update.mockResolvedValue({
+      id: "user-id",
+      avatarKey: "panda",
+    });
+
+    await updateAvatar("user-id", "panda");
+
+    expect(prismaMock.user.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: { avatarKey: "panda" },
       }),
     );
   });

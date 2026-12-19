@@ -26,7 +26,7 @@ I am planning to build an application.
 
 	## User Authentication
 		- Authentication will be required and only people with 'wethinkcode.co.za' email domain may sign upt hat stores email, display picture (options provided by app) - one for tutors and seperate for students which also includes tutors.
-		- Separate role assignment from sign-up, and require verification/confirmation rules for logged hours.
+		- Separate role assignment from sign-up. Tutors send official contribution log sheets directly to their supervisors; only IDC may approve them, outside HuDe.
 		- users must use email otp for sign-up.
 
 	## Database Requirements

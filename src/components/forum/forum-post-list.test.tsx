@@ -24,4 +24,24 @@ describe("ForumPostList", () => {
     expect(html).toContain("Add two numbers");
     expect(html).toContain("Loading forum posts");
   });
+
+  it("locks the list to a problem when shown in its problem forum", () => {
+    const html = renderToStaticMarkup(
+      <ForumPostList
+        fixedProblemId="problem-id"
+        problems={[
+          {
+            id: "problem-id",
+            title: "Add two numbers",
+            difficulty: "EASY",
+            archived: false,
+          },
+        ]}
+      />,
+    );
+
+    expect(html).not.toContain('id="problemId"');
+    expect(html).not.toContain('id="q"');
+    expect(html).toContain("Loading forum posts");
+  });
 });

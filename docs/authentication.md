@@ -58,9 +58,10 @@ sessions for that user.
 
 ## Business-rule boundaries
 
-First-pass awards, contribution resolution, and leaderboard calculations are
-owned by domain services. API routes parse input and map domain errors to HTTP
-responses.
+First-pass awards and leaderboard calculations are owned by domain services.
+API routes parse input and map domain errors to HTTP responses. Contribution
+logs are recorded in HuDe, but approval is external: tutors send official log
+sheets directly to supervisors, and only IDC may approve them.
 
 ## Protected pages
 

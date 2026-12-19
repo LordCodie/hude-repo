@@ -1,3 +1,5 @@
+import { BrandLogo } from "@/components/brand/brand-logo";
+
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { redirect } from "next/navigation";
@@ -24,13 +26,10 @@ export default async function SignInPage() {
     <main className="min-h-[100svh] bg-zinc-50 px-4 py-6 sm:px-6 sm:py-10 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(32rem,0.9fr)] lg:p-0">
       <section className="mx-auto flex w-full max-w-xl flex-col justify-center lg:max-w-none lg:px-12 xl:px-20">
         <div className="mb-10 flex items-center gap-3 lg:hidden">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
-            H
-          </div>
-          <span className="text-xl font-semibold text-zinc-950">HuDe</span>
+          <BrandLogo />
         </div>
 
-        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8 lg:max-w-md lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
+        <div className="rounded-2xl border border-zinc-200 bg-[#082f31]/90 p-6 shadow-sm sm:p-8 lg:max-w-md lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
           <div>
             <p className="text-sm font-semibold text-indigo-600">
               WeThinkCode_ community
@@ -51,10 +50,7 @@ export default async function SignInPage() {
 
       <aside className="hidden min-h-screen bg-indigo-600 px-12 py-10 text-white lg:flex lg:flex-col lg:justify-between xl:px-16">
         <div className="flex items-center gap-3">
-          <div className="flex size-11 items-center justify-center rounded-xl bg-white text-xl font-bold text-indigo-600">
-            H
-          </div>
-          <span className="text-2xl font-semibold">HuDe</span>
+          <BrandLogo />
         </div>
 
         <div className="max-w-lg">

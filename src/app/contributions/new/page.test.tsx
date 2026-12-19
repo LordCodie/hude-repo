@@ -64,6 +64,10 @@ describe("NewContributionPage", () => {
     const html = renderToStaticMarkup(page);
 
     expect(html).toContain("Log tutoring assistance");
+    expect(html).toContain(
+      "send your official log sheet directly to your supervisor",
+    );
+    expect(html).toContain("Only IDC may approve it.");
     expect(html).toContain('data-current-user-id="tutor-id"');
     expect(html).toContain('data-students="student-id"');
     expect(html).toContain('data-problems="problem-id"');

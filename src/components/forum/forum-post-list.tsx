@@ -30,6 +30,7 @@ type ForumProblem = {
 
 type ForumPostListProps = {
   problems: ForumProblem[];
+  fixedProblemId?: string;
 };
 
 type ForumFilters = {
@@ -37,7 +38,10 @@ type ForumFilters = {
   problemId?: string;
 };
 
-export function ForumPostList({ problems }: ForumPostListProps) {
+export function ForumPostList({
+  problems,
+  fixedProblemId,
+}: ForumPostListProps) {
   const [filters, setFilters] = useState<ForumFilters>({});
   const [posts, setPosts] = useState<ForumPost[]>([]);
   const [loading, setLoading] = useState(true);
@@ -50,8 +54,9 @@ export function ForumPostList({ problems }: ForumPostListProps) {
     if (filters.q) {
       search.set("q", filters.q);
     }
-    if (filters.problemId) {
-      search.set("problemId", filters.problemId);
+    const problemId = fixedProblemId ?? filters.problemId;
+    if (problemId) {
+      search.set("problemId", problemId);
     }
 
     async function loadPosts() {
@@ -88,7 +93,7 @@ export function ForumPostList({ problems }: ForumPostListProps) {
 
     void loadPosts();
     return () => controller.abort();
-  }, [filters]);
+  }, [filters, fixedProblemId]);
 
   function applyFilters(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -108,68 +113,70 @@ export function ForumPostList({ problems }: ForumPostListProps) {
 
   return (
     <>
-      <form
-        ref={filtersForm}
-        onSubmit={applyFilters}
-        className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(14rem,0.6fr)_auto] sm:items-end sm:p-5"
-      >
-        <div>
-          <label
-            htmlFor="q"
-            className="block text-sm font-medium text-zinc-900"
-          >
-            Search discussions
-          </label>
-          <input
-            id="q"
-            name="q"
-            type="search"
-            maxLength={160}
-            defaultValue={filters.q ?? ""}
-            placeholder="Search titles or post content"
-            className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
-          />
-        </div>
+      {!fixedProblemId ? (
+        <form
+          ref={filtersForm}
+          onSubmit={applyFilters}
+          className="grid gap-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-[minmax(0,1fr)_minmax(14rem,0.6fr)_auto] sm:items-end sm:p-5"
+        >
+          <div>
+            <label
+              htmlFor="q"
+              className="block text-sm font-medium text-zinc-900"
+            >
+              Search discussions
+            </label>
+            <input
+              id="q"
+              name="q"
+              type="search"
+              maxLength={160}
+              defaultValue={filters.q ?? ""}
+              placeholder="Search titles or post content"
+              className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
+            />
+          </div>
 
-        <div>
-          <label
-            htmlFor="problemId"
-            className="block text-sm font-medium text-zinc-900"
-          >
-            Linked problem
-          </label>
-          <select
-            id="problemId"
-            name="problemId"
-            defaultValue={filters.problemId ?? ""}
-            className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
-          >
-            <option value="">All discussions</option>
-            {problems.map((problem) => (
-              <option key={problem.id} value={problem.id}>
-                {problem.title}
-                {problem.archived ? " (archived)" : ""}
-              </option>
-            ))}
-          </select>
-        </div>
+          <div>
+            <label
+              htmlFor="problemId"
+              className="block text-sm font-medium text-zinc-900"
+            >
+              Linked problem
+            </label>
+            <select
+              id="problemId"
+              name="problemId"
+              defaultValue={filters.problemId ?? ""}
+              className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-950 outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
+            >
+              <option value="">All discussions</option>
+              {problems.map((problem) => (
+                <option key={problem.id} value={problem.id}>
+                  {problem.title}
+                  {problem.archived ? " (archived)" : ""}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <div className="flex gap-3 sm:justify-end">
-          <button
-            type="submit"
-            className="min-h-11 flex-1 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 sm:flex-none"
-          >
-            Search
-          </button>
-          <button
-            type="reset"
-            onClick={clearFilters}
-            className="min-h-11 flex-1 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 focus:outline-none focus:ring-4 focus:ring-indigo-100 sm:flex-none"
-          >
-            Clear
-          </button>
-        </div>
-      </form>
+          <div className="flex gap-3 sm:justify-end">
+            <button
+              type="submit"
+              className="min-h-11 flex-1 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 sm:flex-none"
+            >
+              Search
+            </button>
+            <button
+              type="reset"
+              onClick={clearFilters}
+              className="min-h-11 flex-1 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 transition hover:bg-zinc-50 focus:outline-none focus:ring-4 focus:ring-indigo-100 sm:flex-none"
+            >
+              Clear
+            </button>
+          </div>
+        </form>
+      ) : null}
 
       <div className="mt-6" aria-live="polite">
         {loading ? (

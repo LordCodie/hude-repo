@@ -13,6 +13,13 @@ enum Role {
   ADMIN
 }
 
+enum Campus {
+  ROSEBANK
+  CENTRAL_JOHANNESBURG
+  EKHURULENI_TVET
+  OTHER
+}
+
 enum ProblemDifficulty {
   EASY
   MEDIUM
@@ -57,6 +64,10 @@ model User {
   image              String?
   role               Role      @default(STUDENT)
   avatarKey          String?
+  linkedinUrl        String?
+  interestingFact    String?
+  campus             Campus?
+  campusOther        String?
   points             Int       @default(0)
   passPoints         Int       @default(0)
   contributionPoints Int       @default(0)
@@ -243,6 +254,9 @@ model ContributionLog {
   tutorId         String
   studentId       String
   problemId       String?
+  sessionDate     DateTime?          @db.Date
+  timeIn          String?            @db.VarChar(5)
+  timeOut         String?            @db.VarChar(5)
   durationMinutes Int
   summary         String
   proof           String?
@@ -259,6 +273,7 @@ model ContributionLog {
   verifier User?    @relation("VerifiedLogs", fields: [verifierId], references: [id], onDelete: SetNull)
 
   @@index([tutorId, status])
+  @@index([tutorId, sessionDate])
   @@index([studentId, status])
   @@index([problemId])
 }

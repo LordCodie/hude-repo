@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   redirect: vi.fn(),
   findUsers: vi.fn(),
   findProblems: vi.fn(),
+  findLatestSheet: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -16,6 +17,7 @@ vi.mock("@/lib/db/prisma", () => ({
   prisma: {
     user: { findMany: mocks.findUsers },
     problem: { findMany: mocks.findProblems },
+    contributionLog: { findFirst: mocks.findLatestSheet },
   },
 }));
 
@@ -59,9 +61,10 @@ describe("ContributionsPage", () => {
     });
     mocks.findUsers.mockResolvedValue([{ id: "person-id" }]);
     mocks.findProblems.mockResolvedValue([{ id: "problem-id" }]);
+    mocks.findLatestSheet.mockResolvedValue(null);
   });
 
-  it("renders reviewer filters and available problem choices", async () => {
+  it("renders all-log filters and available problem choices", async () => {
     const page = await ContributionsPage();
     const html = renderToStaticMarkup(page);
 
@@ -98,6 +101,24 @@ describe("ContributionsPage", () => {
         },
       }),
     );
+  });
+
+  it("provides tutors a download for their latest monthly sheet", async () => {
+    mocks.getSessionUser.mockResolvedValue({
+      id: "tutor-id",
+      role: "PEER_TUTOR",
+      sessionVersion: 0,
+    });
+    mocks.findLatestSheet.mockResolvedValue({
+      sessionDate: new Date("2026-12-14T00:00:00.000Z"),
+    });
+
+    const page = await ContributionsPage();
+    const html = renderToStaticMarkup(page);
+
+    expect(html).toContain("Monthly Word log sheet");
+    expect(html).toContain("Download latest sheet (2026-12)");
+    expect(html).toContain("Generate and download");
   });
 
   it("redirects unauthenticated users to sign-in", async () => {

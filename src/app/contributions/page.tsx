@@ -1,14 +1,17 @@
+import { BrandLogo } from "@/components/brand/brand-logo";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ContributionList } from "@/components/contributions/contribution-list";
+import { ContributionSheetDownloads } from "@/components/contributions/contribution-sheet-downloads";
 import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 
 export const metadata: Metadata = {
   title: "Tutoring contributions | HuDe",
-  description: "Review tutoring assistance logs for your HuDe role.",
+  description: "View tutoring assistance logs and supervisor instructions.",
 };
 
 export const instant = false;
@@ -19,20 +22,20 @@ export default async function ContributionsPage() {
     redirect("/sign-in");
   }
 
-  const isReviewer = user.role === "LEAD_TUTOR" || user.role === "ADMIN";
+  const canViewAllLogs = user.role === "LEAD_TUTOR" || user.role === "ADMIN";
   const isTutor =
     user.role === "PEER_TUTOR" ||
     user.role === "LEAD_TUTOR" ||
     user.role === "ADMIN";
-  const [students, tutors, problems] = await Promise.all([
-    user.role === "PEER_TUTOR" || isReviewer
+  const [students, tutors, problems, latestSheetLog] = await Promise.all([
+    user.role === "PEER_TUTOR" || canViewAllLogs
       ? prisma.user.findMany({
           where: { role: "STUDENT" },
           select: { id: true, name: true, email: true },
           orderBy: [{ name: "asc" }, { email: "asc" }],
         })
       : Promise.resolve([]),
-    user.role === "STUDENT" || isReviewer
+    user.role === "STUDENT" || canViewAllLogs
       ? prisma.user.findMany({
           where: {
             role: { in: ["PEER_TUTOR", "LEAD_TUTOR", "ADMIN"] },
@@ -50,7 +53,25 @@ export default async function ContributionsPage() {
       },
       orderBy: { title: "asc" },
     }),
+    isTutor
+      ? prisma.contributionLog.findFirst({
+          where: {
+            tutorId: user.id,
+            sessionDate: { not: null },
+            timeIn: { not: null },
+            timeOut: { not: null },
+          },
+          orderBy: [{ sessionDate: "desc" }, { timeIn: "desc" }],
+          select: { sessionDate: true },
+        })
+      : Promise.resolve(null),
   ]);
+  const currentMonth = new Intl.DateTimeFormat("en-CA", {
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "Africa/Johannesburg",
+  }).format(new Date());
+  const latestMonth = latestSheetLog?.sessionDate?.toISOString().slice(0, 7);
 
   return (
     <main className="min-h-[100svh] bg-zinc-50 text-zinc-950">
@@ -60,10 +81,7 @@ export default async function ContributionsPage() {
             href="/dashboard"
             className="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-4 focus:ring-indigo-100"
           >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
-              H
-            </span>
-            <span className="text-xl font-semibold">HuDe</span>
+            <BrandLogo />
           </Link>
           <Link
             href="/dashboard"
@@ -84,11 +102,11 @@ export default async function ContributionsPage() {
               Contribution logs
             </h1>
             <p className="mt-3 max-w-2xl text-base leading-7 text-zinc-600">
-              {isReviewer
-                ? "Review tutoring logs across the community."
+              {canViewAllLogs
+                ? "View tutoring logs across the community."
                 : user.role === "PEER_TUTOR"
                   ? "Track the tutoring assistance you have logged."
-                  : "Review and verify tutoring logs submitted for you."}
+                  : "View tutoring logs submitted for you."}
             </p>
           </div>
 
@@ -101,6 +119,19 @@ export default async function ContributionsPage() {
             </Link>
           ) : null}
         </section>
+
+        <aside className="mt-6 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-6 text-amber-950">
+          HuDe records tutoring logs but does not approve them. Tutors must send
+          their official log sheets directly to their supervisors; only IDC may
+          approve a contribution log.
+        </aside>
+
+        {isTutor ? (
+          <ContributionSheetDownloads
+            currentMonth={currentMonth}
+            latestMonth={latestMonth}
+          />
+        ) : null}
 
         <div className="mt-8">
           <ContributionList

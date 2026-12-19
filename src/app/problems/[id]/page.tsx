@@ -1,7 +1,10 @@
+import { BrandLogo } from "@/components/brand/brand-logo";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ForumPostList } from "@/components/forum/forum-post-list";
 import { ProblemSubmissionForm } from "@/components/problems/problem-submission-form";
 import { getSessionUser } from "@/lib/auth/session";
 import { getProblemDetail } from "@/lib/services/problem.service";
@@ -66,10 +69,7 @@ export default async function ProblemPage({
             href="/dashboard"
             className="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-4 focus:ring-indigo-100"
           >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
-              H
-            </span>
-            <span className="text-xl font-semibold">HuDe</span>
+            <BrandLogo />
           </Link>
           <Link
             href="/problems"
@@ -179,6 +179,49 @@ export default async function ProblemPage({
               problemId={problem.id}
               starterCode={problem.starterCode}
               authenticated={Boolean(user)}
+            />
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="problem-forum-heading"
+          className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8"
+        >
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2
+                id="problem-forum-heading"
+                className="text-2xl font-semibold"
+              >
+                Questions about this problem
+              </h2>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-600">
+                Ask for help or share a hint. Students and peer tutors can
+                respond in each discussion.
+              </p>
+            </div>
+            <Link
+              href={
+                user
+                  ? `/forum/new?problemId=${encodeURIComponent(problem.id)}`
+                  : "/sign-in"
+              }
+              className="inline-flex min-h-11 items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200"
+            >
+              {user ? "Ask a question" : "Sign in to ask a question"}
+            </Link>
+          </div>
+          <div className="mt-6">
+            <ForumPostList
+              fixedProblemId={problem.id}
+              problems={[
+                {
+                  id: problem.id,
+                  title: problem.title,
+                  difficulty: problem.difficulty,
+                  archived: problem.archived,
+                },
+              ]}
             />
           </div>
         </section>

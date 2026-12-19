@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 
-import { getSessionUser, hasRole } from "@/lib/auth/session";
+import { getSessionUser } from "@/lib/auth/session";
 import { isAppError } from "@/lib/errors/app-error";
 import {
   updateAvatar,
@@ -10,6 +10,7 @@ import {
 } from "@/lib/services/profile.service";
 import {
   avatarUpdateSchema,
+  campusSelectionSchema,
   profileUpdateSchema,
 } from "@/lib/validations/schemas";
 
@@ -67,13 +68,6 @@ export async function updateAvatarAction(
     return { error: "Sign in to update your profile." };
   }
 
-  if (
-    parsed.data.avatarKey.startsWith("tutor-") &&
-    !hasRole(user, ["PEER_TUTOR", "LEAD_TUTOR", "ADMIN"])
-  ) {
-    return { error: "Tutor avatars require a tutor role." };
-  }
-
   try {
     await updateAvatar(user.id, parsed.data.avatarKey);
     refresh();
@@ -85,6 +79,118 @@ export async function updateAvatarAction(
     console.error("Avatar update failed", error);
     return {
       error: "We could not update your avatar. Please try again.",
+    };
+  }
+}
+
+export async function updateCampusAction(
+  _previousState: ProfileActionState,
+  formData: FormData,
+): Promise<ProfileActionState> {
+  const campusOther = formData.get("campusOther");
+  const parsed = campusSelectionSchema.safeParse({
+    campus: formData.get("campus"),
+    campusOther:
+      typeof campusOther === "string" ? campusOther : undefined,
+  });
+  if (!parsed.success) {
+    return {
+      error: "Choose a campus and enter its name if you select Other.",
+    };
+  }
+
+  const user = await getSessionUser();
+  if (!user) {
+    return { error: "Sign in to update your profile." };
+  }
+
+  try {
+    await updateProfile(user.id, parsed.data);
+    refresh();
+    return { success: "Campus updated." };
+  } catch (error) {
+    if (isAppError(error)) {
+      return { error: error.message };
+    }
+    console.error("Campus update failed", error);
+    return {
+      error: "We could not update your campus. Please try again.",
+    };
+  }
+}
+
+export async function updateLinkedinAction(
+  _previousState: ProfileActionState,
+  formData: FormData,
+): Promise<ProfileActionState> {
+  const linkedinUrl = formData.get("linkedinUrl");
+  if (typeof linkedinUrl !== "string") {
+    return {
+      error: "Enter a valid LinkedIn profile URL or leave the field blank.",
+    };
+  }
+  const parsed = profileUpdateSchema.safeParse({
+    linkedinUrl,
+  });
+  if (!parsed.success) {
+    return {
+      error: "Enter a valid LinkedIn profile URL or leave the field blank.",
+    };
+  }
+
+  const user = await getSessionUser();
+  if (!user) {
+    return { error: "Sign in to update your profile." };
+  }
+
+  try {
+    await updateProfile(user.id, parsed.data);
+    refresh();
+    return { success: "LinkedIn profile updated." };
+  } catch (error) {
+    if (isAppError(error)) {
+      return { error: error.message };
+    }
+    console.error("LinkedIn profile update failed", error);
+    return {
+      error: "We could not update your LinkedIn profile. Please try again.",
+    };
+  }
+}
+
+export async function updateInterestingFactAction(
+  _previousState: ProfileActionState,
+  formData: FormData,
+): Promise<ProfileActionState> {
+  const interestingFact = formData.get("interestingFact");
+  if (typeof interestingFact !== "string") {
+    return {
+      error: "Enter a fact of up to 200 characters or leave the field blank.",
+    };
+  }
+  const parsed = profileUpdateSchema.safeParse({ interestingFact });
+  if (!parsed.success) {
+    return {
+      error: "Enter a fact of up to 200 characters or leave the field blank.",
+    };
+  }
+
+  const user = await getSessionUser();
+  if (!user) {
+    return { error: "Sign in to update your profile." };
+  }
+
+  try {
+    await updateProfile(user.id, parsed.data);
+    refresh();
+    return { success: "Interesting fact updated." };
+  } catch (error) {
+    if (isAppError(error)) {
+      return { error: error.message };
+    }
+    console.error("Interesting fact update failed", error);
+    return {
+      error: "We could not update your interesting fact. Please try again.",
     };
   }
 }

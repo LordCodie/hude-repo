@@ -57,6 +57,9 @@ describe("ProblemPage", () => {
     expect(html).toContain("Implement a function");
     expect(html).toContain("def add(a, b)");
     expect(html).toContain("10 points");
+    expect(html).toContain("Questions about this problem");
+    expect(html).toContain("Sign in to ask a question");
+    expect(html).toContain('href="/sign-in"');
     expect(html).not.toContain("hiddenTestCode");
     expect(html).toContain('data-authenticated="false"');
   });
@@ -87,5 +90,7 @@ describe("ProblemPage", () => {
     expect(html).toContain("PASSED");
     expect(html).toContain("100%");
     expect(html).toContain('data-authenticated="true"');
+    expect(html).toContain("Ask a question");
+    expect(html).toContain(`/forum/new?problemId=${problem.id}`);
   });
 });

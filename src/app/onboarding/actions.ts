@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 
-import { getSessionUser, hasRole } from "@/lib/auth/session";
+import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
 import { onboardingSchema } from "@/lib/validations/schemas";
 
@@ -14,12 +14,25 @@ export async function completeOnboardingAction(
   _previousState: OnboardingState,
   formData: FormData,
 ): Promise<OnboardingState> {
+  const campusOther = formData.get("campusOther");
+  const linkedinUrl = formData.get("linkedinUrl");
+  const interestingFact = formData.get("interestingFact");
   const parsed = onboardingSchema.safeParse({
     name: formData.get("name"),
     avatarKey: formData.get("avatarKey"),
+    campus: formData.get("campus"),
+    campusOther:
+      typeof campusOther === "string" ? campusOther : undefined,
+    linkedinUrl:
+      typeof linkedinUrl === "string" ? linkedinUrl : undefined,
+    interestingFact:
+      typeof interestingFact === "string" ? interestingFact : undefined,
   });
   if (!parsed.success) {
-    return { error: "Enter a name and choose an avatar." };
+    return {
+      error:
+        "Check your name, avatar, campus, LinkedIn URL, and interesting fact. Enter a campus name if you choose Other.",
+    };
   }
 
   const sessionUser = await getSessionUser();
@@ -31,7 +44,7 @@ export async function completeOnboardingAction(
   try {
     profile = await prisma.user.findUnique({
       where: { id: sessionUser.id },
-      select: { role: true },
+      select: { id: true },
     });
   } catch (error) {
     console.error("Onboarding profile lookup failed", error);
@@ -43,23 +56,19 @@ export async function completeOnboardingAction(
     redirect("/sign-in");
   }
 
-  if (
-    parsed.data.avatarKey.startsWith("tutor-") &&
-    !hasRole(profile, [
-      "PEER_TUTOR",
-      "LEAD_TUTOR",
-      "ADMIN",
-    ])
-  ) {
-    return { error: "Tutor avatars require a tutor role." };
-  }
-
   try {
     await prisma.user.update({
       where: { id: sessionUser.id },
       data: {
         name: parsed.data.name,
         avatarKey: parsed.data.avatarKey,
+        campus: parsed.data.campus,
+        campusOther:
+          parsed.data.campus === "OTHER"
+            ? parsed.data.campusOther
+            : null,
+        linkedinUrl: parsed.data.linkedinUrl ?? null,
+        interestingFact: parsed.data.interestingFact ?? null,
         onboardingComplete: true,
       },
     });

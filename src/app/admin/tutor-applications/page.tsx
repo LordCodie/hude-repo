@@ -1,3 +1,5 @@
+import { BrandLogo } from "@/components/brand/brand-logo";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -46,10 +48,7 @@ export default async function AdminTutorApplicationsPage() {
             href="/dashboard"
             className="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-4 focus:ring-indigo-100"
           >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
-              H
-            </span>
-            <span className="text-xl font-semibold">HuDe</span>
+            <BrandLogo />
           </Link>
           <Link
             href="/admin"

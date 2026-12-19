@@ -1,6 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
+import { python } from "@codemirror/lang-python";
+import { oneDark } from "@codemirror/theme-one-dark";
+import { EditorView } from "@codemirror/view";
+import CodeMirror from "@uiw/react-codemirror";
+import { useActionState, useState } from "react";
 
 import {
   submitProblemAction,
@@ -23,36 +27,59 @@ export function ProblemSubmissionForm({
     submitAction,
     initialState,
   );
+  const [code, setCode] = useState(starterCode);
 
   return (
     <form action={action} className="space-y-5">
       <div>
         <label
-          htmlFor="code"
+          id="code-label"
           className="block text-sm font-medium text-zinc-900"
         >
           Your solution
         </label>
-        <textarea
-          id="code"
+        <CodeMirror
+          value={code}
+          height="28rem"
+          theme={oneDark}
+          extensions={[
+            python(),
+            EditorView.contentAttributes.of({
+              "aria-labelledby": "code-label",
+              "aria-describedby": state.error
+                ? "code-help code-error"
+                : "code-help",
+              ...(state.error ? { "aria-invalid": "true" } : {}),
+            }),
+          ]}
+          basicSetup={{
+            lineNumbers: true,
+            highlightActiveLine: true,
+            foldGutter: true,
+            bracketMatching: true,
+            closeBrackets: true,
+            indentOnInput: true,
+            tabSize: 4,
+          }}
+          indentWithTab={true}
+          readOnly={!authenticated || pending}
+          onChange={setCode}
+          className="mt-2 overflow-hidden rounded-xl border border-zinc-700 text-sm focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-100"
+        />
+        <input
+          type="hidden"
           name="code"
-          required
-          rows={18}
-          maxLength={50_000}
-          defaultValue={starterCode}
-          disabled={!authenticated || pending}
-          spellCheck={false}
-          aria-describedby="code-help"
-          aria-invalid={state.error ? true : undefined}
-          className="mt-2 w-full resize-y rounded-xl border border-zinc-300 bg-zinc-950 px-4 py-4 font-mono text-sm leading-6 text-zinc-100 outline-none transition focus:border-indigo-500 focus:ring-4 focus:ring-indigo-100 disabled:cursor-not-allowed disabled:opacity-70"
+          value={code}
         />
         <p id="code-help" className="mt-2 text-sm text-zinc-500">
-          Edit the starter code, then run the hidden Pytest suite.
+          Python editor · 4-space indentation · Press Tab to indent. Edit the
+          starter code, then run the hidden Pytest suite.
         </p>
       </div>
 
       {state.error ? (
         <p
+          id="code-error"
           role="alert"
           aria-live="polite"
           className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"

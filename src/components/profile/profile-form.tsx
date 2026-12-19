@@ -4,32 +4,32 @@ import { useActionState } from "react";
 
 import {
   updateAvatarAction,
+  updateCampusAction,
+  updateInterestingFactAction,
+  updateLinkedinAction,
   updateNameAction,
   type ProfileActionState,
 } from "@/app/profile/actions";
-import type { AppRole } from "@/lib/auth/session";
+import { CampusSelector } from "@/components/profile/campus-selector";
+import { AvatarOptions } from "@/components/profile/avatar-options";
+import type { CampusKey } from "@/lib/profile/campuses";
 
 const initialState: ProfileActionState = {};
-
-const studentAvatars = [
-  { key: "student-blue", label: "Blue", initials: "B" },
-  { key: "student-green", label: "Green", initials: "G" },
-  { key: "student-purple", label: "Purple", initials: "P" },
-] as const;
-
-const tutorAvatars = [
-  { key: "tutor-blue", label: "Tutor blue", initials: "TB" },
-  { key: "tutor-green", label: "Tutor green", initials: "TG" },
-] as const;
 
 export function ProfileForm({
   name,
   avatarKey,
-  role,
+  campus,
+  campusOther,
+  linkedinUrl,
+  interestingFact,
 }: {
   name: string;
   avatarKey: string | null;
-  role: AppRole;
+  campus: CampusKey | null;
+  campusOther: string | null;
+  linkedinUrl: string | null;
+  interestingFact: string | null;
 }) {
   const [nameState, nameAction, namePending] = useActionState(
     updateNameAction,
@@ -39,12 +39,18 @@ export function ProfileForm({
     updateAvatarAction,
     initialState,
   );
-  const tutorRole =
-    role === "PEER_TUTOR" || role === "LEAD_TUTOR" || role === "ADMIN";
-  const avatars = tutorRole
-    ? [...studentAvatars, ...tutorAvatars]
-    : studentAvatars;
-
+  const [campusState, campusAction, campusPending] = useActionState(
+    updateCampusAction,
+    initialState,
+  );
+  const [linkedinState, linkedinAction, linkedinPending] = useActionState(
+    updateLinkedinAction,
+    initialState,
+  );
+  const [factState, factAction, factPending] = useActionState(
+    updateInterestingFactAction,
+    initialState,
+  );
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <form
@@ -85,45 +91,118 @@ export function ProfileForm({
       </form>
 
       <form
+        action={campusAction}
+        className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8"
+      >
+        <h2 className="text-xl font-semibold">Campus</h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-600">
+          Choose the campus you belong to.
+        </p>
+        <div className="mt-6">
+          <CampusSelector campus={campus} campusOther={campusOther} />
+        </div>
+
+        <ActionMessage state={campusState} />
+
+        <button
+          type="submit"
+          disabled={campusPending}
+          className="mt-6 w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {campusPending ? "Saving…" : "Save campus"}
+        </button>
+      </form>
+
+      <form
+        action={linkedinAction}
+        className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8"
+      >
+        <h2 className="text-xl font-semibold">LinkedIn profile</h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-600">
+          Add a link to your LinkedIn profile, or leave it blank.
+        </p>
+
+        <label
+          htmlFor="linkedinUrl"
+          className="mt-6 block text-sm font-medium text-zinc-900"
+        >
+          Profile URL
+        </label>
+        <input
+          id="linkedinUrl"
+          name="linkedinUrl"
+          type="url"
+          maxLength={2048}
+          autoComplete="url"
+          defaultValue={linkedinUrl ?? ""}
+          placeholder="https://www.linkedin.com/in/your-profile"
+          aria-invalid={linkedinState.error ? true : undefined}
+          className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
+        />
+
+        <ActionMessage state={linkedinState} />
+
+        <button
+          type="submit"
+          disabled={linkedinPending}
+          className="mt-6 w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {linkedinPending ? "Saving…" : "Save LinkedIn profile"}
+        </button>
+      </form>
+
+      <form
+        action={factAction}
+        className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8"
+      >
+        <h2 className="text-xl font-semibold">Interesting fact</h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-600">
+          Share one interesting thing about yourself.
+        </p>
+
+        <label
+          htmlFor="interestingFact"
+          className="mt-6 block text-sm font-medium text-zinc-900"
+        >
+          One fact (optional)
+        </label>
+        <textarea
+          id="interestingFact"
+          name="interestingFact"
+          rows={3}
+          maxLength={200}
+          defaultValue={interestingFact ?? ""}
+          placeholder="Share something interesting about yourself"
+          aria-invalid={factState.error ? true : undefined}
+          className="mt-2 w-full resize-y rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
+        />
+        <p className="mt-2 text-sm text-zinc-500">
+          Up to 200 characters. Leave blank to remove it.
+        </p>
+
+        <ActionMessage state={factState} />
+
+        <button
+          type="submit"
+          disabled={factPending}
+          className="mt-6 w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {factPending ? "Saving…" : "Save interesting fact"}
+        </button>
+      </form>
+
+      <form
         action={avatarAction}
         className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8"
       >
         <h2 className="text-xl font-semibold">Avatar</h2>
         <p className="mt-2 text-sm leading-6 text-zinc-600">
-          {tutorRole
-            ? "Student and tutor avatars are available for your role."
-            : "Student avatars are available for your role."}
+          Choose from the available HuDe avatars.
         </p>
 
         <fieldset className="mt-6">
           <legend className="sr-only">Choose an avatar</legend>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {avatars.map((avatar) => (
-              <label key={avatar.key} className="cursor-pointer">
-                <input
-                  type="radio"
-                  name="avatarKey"
-                  value={avatar.key}
-                  required
-                  defaultChecked={avatarKey === avatar.key}
-                  className="peer sr-only"
-                />
-                <span className="flex h-full items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm font-medium text-zinc-700 transition hover:border-indigo-300 hover:bg-indigo-50/40 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-900 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-100">
-                  <span
-                    className={`flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                      avatar.key.startsWith("tutor")
-                        ? "bg-indigo-600 text-white"
-                        : "bg-zinc-200 text-zinc-700"
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {avatar.initials}
-                  </span>
-                  {avatar.label}
-                </span>
-              </label>
-            ))}
-          </div>
+          <AvatarOptions selectedAvatarKey={avatarKey} />
         </fieldset>
 
         <ActionMessage state={avatarState} />

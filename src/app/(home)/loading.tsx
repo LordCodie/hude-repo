@@ -1,3 +1,5 @@
+import { BrandLogo } from "@/components/brand/brand-logo";
+
 export default function HomeLoading() {
   return (
     <main className="min-h-[100svh] bg-zinc-50 px-4 py-6 sm:px-6 sm:py-10">
@@ -7,9 +9,7 @@ export default function HomeLoading() {
           aria-live="polite"
           aria-busy="true"
         >
-          <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-indigo-600 text-xl font-bold text-white">
-            H
-          </div>
+          <BrandLogo />
           <h1 className="mt-5 text-xl font-semibold text-zinc-950">
             Preparing your HuDe experience
           </h1>

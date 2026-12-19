@@ -3,11 +3,11 @@
 | Essential Feature / Requirement | Previously Proposed Endpoints | Coverage Status & What Was Missing |
 | --- | --- | --- |
 | **Email OTP Auth & WeThinkCode_ Email Gate** | `/api/auth/[...nextauth]` | **Partial:** Auth.js handles sessions, but explicit email OTP request/verification flows, student/staff domain gating, and onboarding state should be clear. |
-| **Profile & Role-Gated Avatar** | `GET /api/me`, `PATCH /api/me/avatar` | **Mostly Covered:** Needs onboarding/profile update support (e.g., display name) and server-side role/avatar enforcement. |
+| **Profile, Avatar, Campus & Personal Details** | `GET /api/me`, `PATCH /api/me`, `PATCH /api/me/avatar` | **Covered:** Profile updates validate campus selections, LinkedIn profile URLs, and the optional 200-character interesting fact; they require a custom name for `OTHER` and validate avatars against the available public images. |
 | **Coding Problems** | `GET /api/problems`, `GET /api/problems/[id]`, `POST /api/problems` | **Gap:** Missing problem edit/archive (`PATCH` / `DELETE` or archive) and viewing a user's past submissions on a problem. |
 | **Pytest Grading & Submissions** | `POST /api/problems/[id]/submit` | **Gap:** Missing endpoints to inspect submission status/results (`GET /api/submissions/[id]`) or list a user's submission history (`GET /api/submissions`). |
-| **Peer Tutor Contributions & Verification** | `GET /api/contributions`, `POST /api/contributions`, `PATCH /api/contributions/[id]/verify` | **Gap:** Missing student/reviewer confirmation or dispute/rejection clarity, and lookup of `@student.wethinkcode.co.za` students to link as assisted (`studentId`) as proof. |
-| **Unified Leaderboard** | `GET /api/leaderboard` | **Covered (Needs Rules):** Endpoint exists; scoring rules (first-time pass + verified contribution points) must be enforced in `leaderboard.service.ts`. |
+| **Peer Tutor Contribution Logs** | `GET /api/contributions`, `POST /api/contributions`, `GET /api/contributions/sheet` | **Covered:** Tutors record weekday sessions between 08:00 and 17:00 South African time, download editable monthly Word sheets from their own logs, and send official sheets directly to supervisors for IDC approval. HuDe has no approval endpoint. |
+| **Unified Leaderboard** | `GET /api/leaderboard` | **Covered:** Endpoint combines first-pass points and previously awarded contribution points; HuDe no longer approves logs or awards new contribution points. |
 | **Discussion Forum (Hint-Nudged)** | `GET /api/forum/posts`, `POST /api/forum/posts`, `GET /api/forum/posts/[id]`, `POST /api/forum/posts/[id]/replies` | **Gap:** Missing post/reply update or delete (`PATCH` / `DELETE`) and optional server-side hint/solution-spoiler check or guidance metadata.
 
  |
@@ -22,9 +22,9 @@
 
 
 * **User Profile & Avatar**
-* `GET /api/me`: Returns the authenticated user's profile (`id`, `name`, `email`, `role`, `avatarKey`, `points`) scoped to `session.user.id`.
-* `PATCH /api/me`: Updates allowed profile fields (such as `name` or onboarding completion) without allowing self-elevation of `role` or `points`.
-* `PATCH /api/me/avatar`: Validates `avatarKey` with Zod and checks that tutor-only avatars are only set when the user's role is `PEER_TUTOR`.
+* `GET /api/me`: Returns the authenticated user's profile (`id`, `name`, `email`, `role`, `avatarKey`, `campus`, `campusOther`, `linkedinUrl`, `interestingFact`, `points`) scoped to `session.user.id`.
+* `PATCH /api/me`: Updates allowed profile fields (such as `name`, campus, LinkedIn URL, interesting fact, or onboarding completion) without allowing self-elevation of `role` or `points`. A custom campus name is required when the campus is `OTHER`; `linkedinUrl` must be a LinkedIn profile URL or `null` to clear it, and `interestingFact` is limited to 200 characters.
+* `PATCH /api/me/avatar`: Validates `avatarKey` with Zod against the image keys in `public/avatars`; all authenticated users may choose any supplied avatar.
 
 * **Peer Tutor Applications**
 * `POST /api/tutor-applications`: Allows a signed-in `STUDENT` with a
@@ -38,7 +38,7 @@
 
 * **Coding Problems**
 * `GET /api/problems`: Lists problems (filterable by `difficulty`, `q`, or completion status) without exposing hidden test internals unnecessarily.
-* `GET /api/problems/[id]`: Returns problem details, starter code, point value, and the current user's submission history/status for that problem.
+* `GET /api/problems/[id]`: Returns problem details, starter code, point value, and the current user's submission history/status for that problem. The problem detail page also loads its dedicated discussion forum with `GET /api/forum/posts?problemId=[id]`.
 * `POST /api/problems`: Creates a new problem (restricted to authorized creators/tutors/admins; validates input with Zod).
 * `PATCH /api/problems/[id]`: Updates or archives a problem (restricted to authorized roles; avoids destructive deletion once submissions exist).
 
@@ -50,18 +50,19 @@
 
 
 * **Peer Tutor Contribution Logs & Proof**
-* `GET /api/contributions`: Lists `ContributionLog` entries filtered by `tutorId`, `studentId`, `problemId`, or `status` (`PENDING`, `VERIFIED`, `REJECTED`), respecting visibility rules.
-* `POST /api/contributions`: Allows a `PEER_TUTOR` to log session duration, summary, optional `problemId`, and `studentId` (proof of assisted student) with initial `PENDING` status.
-* `PATCH /api/contributions/[id]/verify`: Transitions a log to `VERIFIED` or `REJECTED` (recording `verifierId` / timestamp) under your chosen verification rule (e.g., assisted student confirmation or admin/lead-tutor approval), triggering point updates only upon verification.
+* `GET /api/contributions`: Lists `ContributionLog` entries filtered by `tutorId`, `studentId`, or `problemId`, respecting visibility rules.
+* `POST /api/contributions`: Allows tutor roles to log `sessionDate`, `timeIn`, `timeOut`, summary, optional `problemId` and proof, and `studentId`. Server validation limits sessions to weekdays, 08:00–17:00 South African time, with a minimum duration of five minutes; HuDe calculates and stores duration.
+* `GET /api/contributions/sheet`: Downloads an editable monthly Word evidence sheet built from the signed-in tutor's saved logs. Omit `month` to download the latest month, or provide `month=YYYY-MM`; the sheet leaves ID number, supervisor name, and sign-off fields blank when HuDe has no value.
+* HuDe does not provide an approval or rejection endpoint. Only IDC may approve contribution logs, outside the application.
 
 
 * **Unified Leaderboard**
-* `GET /api/leaderboard`: Returns ranked `User` entries combining first-time problem pass points and verified contribution points, with optional filters (such as role or timeframe).
+* `GET /api/leaderboard`: Returns ranked `User` entries combining first-time problem pass points and previously awarded contribution points, with optional filters (such as role or timeframe). HuDe does not approve new contribution logs.
 
 
 * **Discussion Forum**
 * `GET /api/forum/posts`: Lists threads with optional `problemId` or search query filters and reply counts.
-* `POST /api/forum/posts`: Creates a new thread (general or problem-linked), validating content and applying hint/question nudges where appropriate.
+* `POST /api/forum/posts`: Creates a new thread (general or problem-linked), validating content and applying hint/question nudges where appropriate. From a problem page, the new question is pre-linked to that problem.
 * `GET /api/forum/posts/[id]`: Returns a single thread along with its ordered `DiscussionReply` items.
 * `POST /api/forum/posts/[id]/replies`: Adds a reply from an authenticated user, nudging toward hints/questions rather than pasting full answers.
 * `PATCH /api/forum/posts/[id]` & `DELETE /api/forum/posts/[id]` (and reply equivalents): Allows the `authorId` (or moderator) to edit or remove their own post/reply, cascading child replies when a post is deleted.

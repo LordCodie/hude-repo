@@ -18,6 +18,7 @@ import {
 import {
   contributionListQuerySchema,
 } from "@/lib/validations/query";
+import { getContributionDurationMinutes } from "@/lib/contributions/session-time";
 
 export const GET = withApiErrorHandling(async function GET(
   request: Request,
@@ -40,12 +41,11 @@ export const GET = withApiErrorHandling(async function GET(
     tutorId,
     studentId,
     problemId,
-    status,
   } = parsedQuery.data;
-  const reviewer = hasRole(user, ["LEAD_TUTOR", "ADMIN"]);
+  const canViewAllLogs = hasRole(user, ["LEAD_TUTOR", "ADMIN"]);
 
   if (
-    !reviewer &&
+    !canViewAllLogs &&
     ((hasRole(user, ["PEER_TUTOR"]) && tutorId && tutorId !== user.id) ||
       (!hasRole(user, ["PEER_TUTOR"]) &&
         studentId &&
@@ -55,9 +55,8 @@ export const GET = withApiErrorHandling(async function GET(
   }
 
   const where = {
-    ...(status ? { status } : {}),
     ...(problemId ? { problemId } : {}),
-    ...(reviewer
+    ...(canViewAllLogs
       ? {
           ...(tutorId ? { tutorId } : {}),
           ...(studentId ? { studentId } : {}),
@@ -80,13 +79,12 @@ export const GET = withApiErrorHandling(async function GET(
       tutorId: true,
       studentId: true,
       problemId: true,
+      sessionDate: true,
+      timeIn: true,
+      timeOut: true,
       durationMinutes: true,
       summary: true,
       proof: true,
-      status: true,
-      verifierId: true,
-      verifiedAt: true,
-      pointsAwarded: true,
       createdAt: true,
     },
     orderBy: { createdAt: "desc" },
@@ -138,11 +136,34 @@ export const POST = withApiErrorHandling(async function POST(
     return errorResponse("Problem not found", 404);
   }
 
+  const durationMinutes = getContributionDurationMinutes(
+    parsedBody.data.timeIn,
+    parsedBody.data.timeOut,
+  );
+  if (durationMinutes === null || durationMinutes < 5) {
+    return errorResponse("Tutoring session times are invalid", 400);
+  }
+
   const log = await prisma.contributionLog.create({
     data: {
       ...parsedBody.data,
+      sessionDate: new Date(`${parsedBody.data.sessionDate}T00:00:00.000Z`),
+      durationMinutes,
       tutorId: user.id,
       status: "PENDING",
+    },
+    select: {
+      id: true,
+      tutorId: true,
+      studentId: true,
+      problemId: true,
+      sessionDate: true,
+      timeIn: true,
+      timeOut: true,
+      durationMinutes: true,
+      summary: true,
+      proof: true,
+      createdAt: true,
     },
   });
   return json(log, 201);

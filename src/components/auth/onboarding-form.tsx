@@ -6,31 +6,16 @@ import {
   completeOnboardingAction,
   type OnboardingState,
 } from "@/app/onboarding/actions";
-import type { AppRole } from "@/lib/auth/session";
+import { CampusSelector } from "@/components/profile/campus-selector";
+import { AvatarOptions } from "@/components/profile/avatar-options";
 
 const initialState: OnboardingState = {};
 
-const studentAvatars = [
-  { key: "student-blue", label: "Blue", initials: "B" },
-  { key: "student-green", label: "Green", initials: "G" },
-  { key: "student-purple", label: "Purple", initials: "P" },
-] as const;
-
-const tutorAvatars = [
-  { key: "tutor-blue", label: "Tutor blue", initials: "TB" },
-  { key: "tutor-green", label: "Tutor green", initials: "TG" },
-] as const;
-
-export function OnboardingForm({ role }: { role: AppRole }) {
+export function OnboardingForm() {
   const [state, action, pending] = useActionState(
     completeOnboardingAction,
     initialState,
   );
-  const tutorRole =
-    role === "PEER_TUTOR" || role === "LEAD_TUTOR" || role === "ADMIN";
-  const avatars = tutorRole
-    ? [...studentAvatars, ...tutorAvatars]
-    : studentAvatars;
 
   return (
     <form action={action} className="space-y-7">
@@ -57,41 +42,61 @@ export function OnboardingForm({ role }: { role: AppRole }) {
         </p>
       </div>
 
+      <CampusSelector campus={null} campusOther={null} />
+
+      <div>
+        <label
+          htmlFor="linkedinUrl"
+          className="block text-sm font-medium text-zinc-900"
+        >
+          LinkedIn profile URL (optional)
+        </label>
+        <input
+          id="linkedinUrl"
+          name="linkedinUrl"
+          type="url"
+          maxLength={2048}
+          autoComplete="url"
+          placeholder="https://www.linkedin.com/in/your-profile"
+          aria-describedby="linkedin-help"
+          aria-invalid={state.error ? true : undefined}
+          className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
+        />
+        <p id="linkedin-help" className="mt-2 text-sm text-zinc-500">
+          Add a link to your LinkedIn profile, or leave this blank.
+        </p>
+      </div>
+
+      <div>
+        <label
+          htmlFor="interestingFact"
+          className="block text-sm font-medium text-zinc-900"
+        >
+          One interesting fact about you (optional)
+        </label>
+        <textarea
+          id="interestingFact"
+          name="interestingFact"
+          rows={3}
+          maxLength={200}
+          placeholder="Share something interesting about yourself"
+          aria-describedby="interesting-fact-help"
+          aria-invalid={state.error ? true : undefined}
+          className="mt-2 w-full resize-y rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100"
+        />
+        <p id="interesting-fact-help" className="mt-2 text-sm text-zinc-500">
+          Up to 200 characters. You can leave this blank.
+        </p>
+      </div>
+
       <fieldset>
         <legend className="text-sm font-medium text-zinc-900">
           Choose an avatar
         </legend>
         <p className="mt-1 text-sm text-zinc-500">
-          {tutorRole
-            ? "Student and tutor avatars are available for your role."
-            : "Student avatars are available for your role."}
+          Choose from the available HuDe avatars.
         </p>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {avatars.map((avatar) => (
-            <label key={avatar.key} className="cursor-pointer">
-              <input
-                type="radio"
-                name="avatarKey"
-                value={avatar.key}
-                required
-                className="peer sr-only"
-              />
-              <span className="flex h-full items-center gap-3 rounded-xl border border-zinc-200 bg-white px-3 py-3 text-sm font-medium text-zinc-700 transition hover:border-indigo-300 hover:bg-indigo-50/40 peer-checked:border-indigo-600 peer-checked:bg-indigo-50 peer-checked:text-indigo-900 peer-focus-visible:ring-4 peer-focus-visible:ring-indigo-100">
-                <span
-                  className={`flex size-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    avatar.key.startsWith("tutor")
-                      ? "bg-indigo-600 text-white"
-                      : "bg-zinc-200 text-zinc-700"
-                  }`}
-                  aria-hidden="true"
-                >
-                  {avatar.initials}
-                </span>
-                {avatar.label}
-              </span>
-            </label>
-          ))}
-        </div>
+        <AvatarOptions />
       </fieldset>
 
       {state.error ? (

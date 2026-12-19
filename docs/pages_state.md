@@ -27,15 +27,23 @@ Use this document to track the implementation and approval of each HuDe page.
 #### The user should be able to
 
 - Choose a display name.
-- Choose an avatar allowed by their role.
+- Choose from the available images in `public/avatars`.
+- Select Rosebank, Central Johannesburg Campus, Ekhuruleni TVET Campus, or
+  Other and enter the campus name when Other is selected.
+- Optionally add an HTTPS LinkedIn profile URL.
+- Optionally add one interesting fact about themselves, up to 200 characters.
 - Complete onboarding.
 - Continue to the dashboard.
 
 #### Include
 
 - Authenticated-page guard.
-- Display-name and avatar validation.
-- Role-aware avatar choices.
+- Display-name and available-avatar validation.
+- Preview all supplied avatar images during account setup.
+- Required campus selection for every account role, with a custom name for
+  Other.
+- Optional LinkedIn profile URL validated against LinkedIn profile links.
+- Optional single interesting fact, limited to 200 characters.
 - Loading and error states.
 - Redirect when onboarding is already complete.
 
@@ -97,13 +105,22 @@ Use this document to track the implementation and approval of each HuDe page.
 - View point value and difficulty.
 - Review their submission history for the problem.
 - Submit code and view the grading result.
+- Open a dedicated forum for this problem, ask a question, and read and reply
+  to questions from other students and peer tutors.
 
 #### Include
 
 - `GET /api/problems/[id]`.
 - `POST /api/problems/[id]/submit`.
-- Code editor or text area.
+- Problem-linked forum threads from `GET /api/forum/posts?problemId=[id]`.
+- A question flow linked to the current problem through
+  `POST /api/forum/posts`.
+- Thread replies through `GET /api/forum/posts/[id]` and
+  `POST /api/forum/posts/[id]/replies`.
+- Python code editor with syntax highlighting, line numbers, keyboard
+  indentation, and automatic indentation on new lines.
 - Submission status, score, stdout, and stderr.
+- Dedicated empty, loading, and error states for the problem forum.
 - Loading, validation, and grading-error states.
 - Hidden test code excluded from the page.
 
@@ -155,7 +172,8 @@ Use this document to track the implementation and approval of each HuDe page.
 - Role and timeframe filters.
 - Rank, name, role, and points.
 - Empty, loading, and error states.
-- Correct first-pass and verified-contribution scoring.
+- Correct first-pass scoring while preserving previously awarded contribution
+  points as historical.
 
 ### `/profile`
 
@@ -163,7 +181,10 @@ Use this document to track the implementation and approval of each HuDe page.
 
 - View their profile details.
 - Update their display name.
-- Update their avatar.
+- Update their avatar from the supplied image collection.
+- View and update their campus, including a custom campus name for Other.
+- Add, update, or remove an optional LinkedIn profile URL.
+- Add, update, or remove one interesting fact about themselves.
 - See their current role and points.
 
 #### Include
@@ -172,7 +193,9 @@ Use this document to track the implementation and approval of each HuDe page.
 - `PATCH /api/me`.
 - `PATCH /api/me/avatar`.
 - Authenticated-page guard.
-- Role-aware avatar choices.
+- Selection from all supplied avatars for every account role.
+- Safe external link to the saved LinkedIn profile.
+- Display the saved interesting fact.
 - Loading, validation, and save-error states.
 - Sensitive fields excluded from responses.
 
@@ -218,15 +241,21 @@ Use this document to track the implementation and approval of each HuDe page.
 - Log tutoring assistance.
 - Select or enter the assisted student.
 - Link an optional problem.
-- Enter duration, summary, and optional proof.
-- Submit a log with `PENDING` status.
+- Enter the session date, time in, time out, summary, and optional proof.
+- Log hours only Monday to Friday, between 08:00 and 17:00 South African time.
+- Let HuDe calculate the session duration from the start and end times.
+- Save a tutoring log.
+- Send the official log sheet directly to their supervisor for IDC approval.
 
 #### Include
 
 - `POST /api/contributions`.
 - Tutor, lead-tutor, or administrator authorization.
+- Server-side weekday and IDC time-window validation.
 - Student and optional problem validation.
 - Prevent logging assistance for themselves.
+- Explain that HuDe records logs but does not approve them; only IDC may
+  approve contribution logs.
 - Loading and error states.
 - Redirect or success feedback after creation.
 
@@ -235,16 +264,22 @@ Use this document to track the implementation and approval of each HuDe page.
 #### The user should be able to
 
 - View contribution logs relevant to their role.
-- Filter by tutor, student, problem, or status.
-- Verify or reject logs where permitted.
+- Filter by tutor, student, or problem.
+- See a reminder to send official log sheets directly to supervisors.
+- Download the latest monthly Word log sheet or generate one for a selected
+  month from their saved tutoring sessions.
+- Edit the downloaded sheet to complete unavailable ID, supervisor, and
+  signature details before submission.
 
 #### Include
 
 - `GET /api/contributions`.
-- `PATCH /api/contributions/[id]/verify`.
+- `GET /api/contributions/sheet` for the latest or a selected month's editable
+  Word document, scoped to the signed-in tutor's own logs.
 - Role-aware visibility.
-- `PENDING`, `VERIFIED`, and `REJECTED` states.
-- Ownership and reviewer authorization.
+- No in-app approval or rejection controls; only IDC approves log sheets
+  outside HuDe.
+- Ownership and visibility authorization.
 - Loading, empty, and error states.
 
 ## Forum Pages

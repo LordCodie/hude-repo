@@ -1,24 +1,200 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: dark;
+  --background: #042a2b;
+  --foreground: #fcfcfc;
+  --surface: rgb(8 47 49 / 92%);
+  --surface-raised: rgb(13 57 59 / 95%);
+  --border: #315153;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-white: #fcfcfc;
+
+  --color-indigo-50: #082f31;
+  --color-indigo-100: #0d393b;
+  --color-indigo-200: #54f2f2;
+  --color-indigo-300: #5eb1bf;
+  --color-indigo-400: #54f2f2;
+  --color-indigo-500: #5eb1bf;
+  --color-indigo-600: #54f2f2;
+  --color-indigo-700: #5eb1bf;
+  --color-indigo-800: #c1d3d4;
+  --color-indigo-900: #eaf2f2;
+  --color-indigo-950: #fcfcfc;
+
+  --color-zinc-50: #042a2b;
+  --color-zinc-100: #082f31;
+  --color-zinc-200: #315153;
+  --color-zinc-300: #4a686a;
+  --color-zinc-400: #91abad;
+  --color-zinc-500: #a7c0c2;
+  --color-zinc-600: #c1d3d4;
+  --color-zinc-700: #d8e5e5;
+  --color-zinc-800: #eaf2f2;
+  --color-zinc-900: #f4f9f9;
+  --color-zinc-950: #fcfcfc;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+.bg-white {
+  background-color: var(--surface);
+}
+
+.bg-zinc-50,
+.bg-zinc-950 {
+  background-color: var(--background);
+}
+
+.bg-zinc-100 {
+  background-color: var(--surface);
+}
+
+.bg-zinc-200 {
+  background-color: var(--surface-raised);
+}
+
+.text-zinc-950,
+.text-zinc-900 {
+  color: #fcfcfc;
+}
+
+.text-zinc-800,
+.text-zinc-700 {
+  color: #d8e5e5;
+}
+
+.text-zinc-600 {
+  color: #c1d3d4;
+}
+
+.text-zinc-500 {
+  color: #a7c0c2;
+}
+
+.border-zinc-200 {
+  border-color: var(--border);
+}
+
+.border-zinc-300 {
+  border-color: #4a686a;
+}
+
+.bg-indigo-600 {
+  background-color: #042a2b;
+  color: #fcfcfc;
+}
+
+.bg-indigo-600.text-white,
+.bg-indigo-600 .text-white {
+  color: #fcfcfc;
+}
+
+.bg-indigo-600 .text-indigo-100 {
+  color: #d8e5e5;
+}
+
+.bg-indigo-600 .text-indigo-200 {
+  color: #5eb1bf;
+}
+
+.hover\:bg-indigo-700:hover {
+  background-color: #063b3d;
+  color: #fcfcfc;
+}
+
+.focus\:ring-indigo-100:focus,
+.focus\:ring-indigo-200:focus {
+  --tw-ring-color: #54f2f2;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+main {
+  background-color: var(--background);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgb(4 42 43 / 76%) 0%,
+      rgb(4 42 43 / 88%) 100%
+    ),
+    var(--page-background-image, url("/background_images/resource-database-OobcCeOAH1k-unsplash.jpg"));
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-attachment: fixed;
+}
+
+[data-page-background="admin"] {
+  --page-background-image: url("/background_images/logan-voss-BsFDgF4XTac-unsplash.jpg");
+}
+
+[data-page-background="contributions"] {
+  --page-background-image: url("/background_images/resource-database-TIUyoNGM0no-unsplash.jpg");
+}
+
+[data-page-background="dashboard"] {
+  --page-background-image: url("/background_images/mariola-grobelska-dfcZCMVp6Ug-unsplash.jpg");
+}
+
+[data-page-background="forum"] {
+  --page-background-image: url("/background_images/jason-leung-12L2KRuQbN4-unsplash.jpg");
+}
+
+[data-page-background="leaderboard"] {
+  --page-background-image: url("/background_images/venkatesan-p-XiDHA1HkfG4-unsplash.jpg");
+}
+
+[data-page-background="problems"] {
+  --page-background-image: url("/background_images/markus-spiske-iar-afB0QQw-unsplash.jpg");
+}
+
+[data-page-background="profile"] {
+  --page-background-image: url("/background_images/mariola-grobelska-h6XihPOkSIY-unsplash.jpg");
+}
+
+[data-page-background="submissions"] {
+  --page-background-image: url("/background_images/shahadat-rahman-BfrQnKBulYQ-unsplash.jpg");
+}
+
+[data-page-background="tutor-application"] {
+  --page-background-image: url("/background_images/shannon-kunkle-eQwkTnp_5fk-unsplash.jpg");
+}
+
+@media (max-width: 767px) {
+  main {
+    background-attachment: scroll;
+  }
+}
+
+@keyframes heading-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.5rem);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+h1,
+h2,
+h3 {
+  animation: heading-enter 450ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  h1,
+  h2,
+  h3 {
+    animation: none;
+  }
 }

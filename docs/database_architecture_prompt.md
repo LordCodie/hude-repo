@@ -6,10 +6,10 @@ Here is a breakdown of the core database tables proposed for **HuDe**, including
 
 ### 1. What Information Is Stored in Each Table
 
-* **`User`:** Stores account identity, role (`STUDENT` or `PEER_TUTOR`), chosen display avatar key, points/score, and timestamps for WeThinkCode_ staff (`@wethinkcode.co.za`) and student (`@student.wethinkcode.co.za`) users.
+* **`User`:** Stores account identity, role (`STUDENT` or `PEER_TUTOR`), chosen display avatar key, optional LinkedIn profile URL and one interesting fact, campus selection (including a custom name for `OTHER`), points/score, and timestamps for WeThinkCode_ staff (`@wethinkcode.co.za`) and student (`@student.wethinkcode.co.za`) users.
 * **`Problem`:** Stores coding challenge definitions—title, URL-friendly slug, problem description, difficulty (`EASY`, `MEDIUM`, or `HARD`), starter code, reference/path to the Pytest test suite, point value, creator reference, and creation timestamp.
 * **`Submission`:** Stores each code attempt a user makes on a problem, including the submitted code, grading status (`PENDING`, `PASSED`, `FAILED`, or `ERROR`), numeric score, `stdout`/`stderr` output from Pytest, and timestamp.
-* **`ContributionLog`:** Stores peer tutor session/assistance records—the logging tutor, optional assisted student and optional related problem, duration (`minutes` or `hours`), summary of help given, verification workflow status (`PENDING`, `VERIFIED`, or `REJECTED`), optional verifier reference, and timestamp.
+* **`ContributionLog`:** Stores peer tutor session/assistance records—the logging tutor, assisted student, optional related problem, session date, start/end times, calculated duration, summary, optional proof, and timestamp. Session date/time fields are nullable for historical rows; new entries are restricted to weekdays between 08:00 and 17:00 South African time. Legacy status/verifier fields are retained for historical records; HuDe does not approve logs. Tutors send official log sheets to supervisors, and only IDC may approve them.
 * **`DiscussionPost`:** Stores forum threads—author, optional linked problem, thread title, post body, and created/updated timestamps.
 * **`DiscussionReply`:** Stores individual replies inside a discussion thread—parent post, reply author, reply body, and created/updated timestamps.
 * **`TutorApplication`:** Stores a student’s peer-tutor application statement, current review status (`PENDING`, `APPROVED`, or `REJECTED`), optional reviewer, and review timestamps.
@@ -71,7 +71,7 @@ The earlier architecture note explicitly mentions cascading deletion for **`Disc
 
 ### 5. How Users Are Prevented from Accessing Another User's Information
 
-In HuDe, most learning content—problems, forum threads, and the unified leaderboard—is meant to be shared across the WeThinkCode community, while **account/profile actions, role/avatar privileges, submissions/progress, and contribution verification** must be protected:
+In HuDe, most learning content—problems, forum threads, and the unified leaderboard—is meant to be shared across the WeThinkCode community, while **account/profile actions and submissions/progress** must be protected:
 
 1. **Authentication & Domain Gate:** Sign-in accepts WeThinkCode_ staff (`@wethinkcode.co.za`) and student (`@student.wethinkcode.co.za`) email addresses. Private routes and `/api/*` endpoints check the active Auth.js session and return `401 Unauthorized` if unauthenticated.
 
@@ -81,7 +81,7 @@ In HuDe, most learning content—problems, forum threads, and the unified leader
 * Users cannot self-assign `PEER_TUTOR` on sign-up or via API requests; role changes must be restricted to trusted/admin flows.
 
 
-* `PATCH /api/me/avatar` validates the requested `avatarKey` against the user's actual role (`STUDENT` vs. `PEER_TUTOR`) on the server so students cannot select tutor-only avatars.
+* `PATCH /api/me/avatar` validates the requested `avatarKey` against the known image keys in `public/avatars`; all authenticated users may choose from the same supplied collection.
 
 
 * `POST /api/tutor-applications` requires both a `STUDENT` role and a
@@ -92,7 +92,7 @@ In HuDe, most learning content—problems, forum threads, and the unified leader
 
 
 
-4. **Protected Verification & Grading Workflows:** Only authorized roles/verifiers can move a `ContributionLog` to `VERIFIED`, and student code runs in an isolated Pytest runner rather than inside the main web process.
+4. **External Contribution Approval & Grading:** HuDe does not approve or reject contribution logs. Tutors send official log sheets directly to supervisors, and only IDC may approve them. Student code runs in an isolated Pytest runner rather than inside the main web process.
 
 
 5. **What is *not* yet detailed in the plan:** Whether individual `Submission` code/outputs (`stdout`/`stderr`) are private to the submitting `userId` (and perhaps tutors/admins) or visible to other students, and whether contribution logs are visible to all users or restricted to involved parties/reviewers—those access rules should be explicitly codified in your API route handlers.

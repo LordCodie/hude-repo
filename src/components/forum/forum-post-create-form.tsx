@@ -17,8 +17,10 @@ type CreatedForumPost = {
 
 export function ForumPostCreateForm({
   problems,
+  selectedProblemId,
 }: {
   problems: ForumProblemOption[];
+  selectedProblemId?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -139,7 +141,7 @@ export function ForumPostCreateForm({
         <select
           id="problemId"
           name="problemId"
-          defaultValue=""
+          defaultValue={selectedProblemId ?? ""}
           disabled={pending}
           className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 disabled:opacity-60"
         >

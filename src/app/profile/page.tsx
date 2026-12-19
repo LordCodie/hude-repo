@@ -1,9 +1,13 @@
+import { BrandLogo } from "@/components/brand/brand-logo";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { ProfileForm } from "@/components/profile/profile-form";
+import { UserAvatar } from "@/components/profile/user-avatar";
 import { requireSessionUser } from "@/lib/auth/require-session";
+import { getCampusLabel } from "@/lib/profile/campuses";
 import { getProfile } from "@/lib/services/profile.service";
 
 export const metadata: Metadata = {
@@ -46,10 +50,7 @@ export default async function ProfilePage() {
             href="/dashboard"
             className="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-4 focus:ring-indigo-100"
           >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
-              H
-            </span>
-            <span className="text-xl font-semibold">HuDe</span>
+            <BrandLogo />
           </Link>
           <Link
             href="/dashboard"
@@ -75,13 +76,10 @@ export default async function ProfilePage() {
               </p>
             </div>
 
-            <div
-              className="flex size-16 shrink-0 items-center justify-center rounded-2xl bg-indigo-100 text-xl font-bold text-indigo-700"
-              aria-hidden="true"
-            >
-              {profile.avatarKey?.slice(0, 2).toUpperCase() ??
-                (profile.name ?? "H").slice(0, 2).toUpperCase()}
-            </div>
+            <UserAvatar
+              avatarKey={profile.avatarKey}
+              displayName={profile.name ?? profile.email ?? "HuDe user"}
+            />
           </div>
 
           <dl className="mt-8 grid gap-4 sm:grid-cols-2">
@@ -97,6 +95,40 @@ export default async function ProfilePage() {
                 {profile.points}
               </dd>
             </div>
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+              <dt className="text-sm font-medium text-zinc-500">Campus</dt>
+              <dd className="mt-1 text-lg font-semibold">
+                {getCampusLabel(profile.campus, profile.campusOther) ??
+                  "Not selected"}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+              <dt className="text-sm font-medium text-zinc-500">
+                LinkedIn profile
+              </dt>
+              <dd className="mt-1 text-lg font-semibold">
+                {profile.linkedinUrl ? (
+                  <a
+                    href={profile.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 underline underline-offset-2 hover:text-indigo-700"
+                  >
+                    View LinkedIn profile
+                  </a>
+                ) : (
+                  "Not provided"
+                )}
+              </dd>
+            </div>
+            <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4">
+              <dt className="text-sm font-medium text-zinc-500">
+                Interesting fact
+              </dt>
+              <dd className="mt-1 whitespace-pre-wrap break-words text-lg font-semibold">
+                {profile.interestingFact ?? "Not provided"}
+              </dd>
+            </div>
           </dl>
         </section>
 
@@ -104,7 +136,10 @@ export default async function ProfilePage() {
           <ProfileForm
             name={profile.name ?? ""}
             avatarKey={profile.avatarKey}
-            role={profile.role}
+            campus={profile.campus}
+            campusOther={profile.campusOther}
+            linkedinUrl={profile.linkedinUrl}
+            interestingFact={profile.interestingFact}
           />
         </div>
       </div>

@@ -1,3 +1,5 @@
+import { BrandLogo } from "@/components/brand/brand-logo";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -5,6 +7,7 @@ import { redirect } from "next/navigation";
 import { ForumPostCreateForm } from "@/components/forum/forum-post-create-form";
 import { getSessionUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/prisma";
+import { idParamSchema } from "@/lib/validations/params";
 
 export const metadata: Metadata = {
   title: "Create a forum post | HuDe",
@@ -13,12 +16,26 @@ export const metadata: Metadata = {
 
 export const instant = false;
 
-export default async function NewForumPostPage() {
+type NewForumPostPageProps = {
+  searchParams: Promise<{ problemId?: string | string[] }>;
+};
+
+export default async function NewForumPostPage({
+  searchParams,
+}: NewForumPostPageProps) {
   const user = await getSessionUser();
   if (!user) {
     redirect("/sign-in");
   }
 
+  const { problemId: rawProblemId } = await searchParams;
+  const parsedProblemId =
+    typeof rawProblemId === "string"
+      ? idParamSchema.safeParse({ id: rawProblemId })
+      : undefined;
+  let selectedProblemId = parsedProblemId?.success
+    ? parsedProblemId.data.id
+    : undefined;
   const problems = await prisma.problem.findMany({
     where: { archived: false },
     select: {
@@ -28,6 +45,24 @@ export default async function NewForumPostPage() {
     },
     orderBy: { title: "asc" },
   });
+  if (
+    selectedProblemId &&
+    !problems.some((problem) => problem.id === selectedProblemId)
+  ) {
+    const selectedProblem = await prisma.problem.findUnique({
+      where: { id: selectedProblemId },
+      select: {
+        id: true,
+        title: true,
+        difficulty: true,
+      },
+    });
+    if (selectedProblem) {
+      problems.push(selectedProblem);
+    } else {
+      selectedProblemId = undefined;
+    }
+  }
 
   return (
     <main className="min-h-[100svh] bg-zinc-50 text-zinc-950">
@@ -37,10 +72,7 @@ export default async function NewForumPostPage() {
             href="/dashboard"
             className="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-4 focus:ring-indigo-100"
           >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
-              H
-            </span>
-            <span className="text-xl font-semibold">HuDe</span>
+            <BrandLogo />
           </Link>
           <Link
             href="/forum"
@@ -66,7 +98,10 @@ export default async function NewForumPostPage() {
         </section>
 
         <section className="mt-8 rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm sm:p-8">
-          <ForumPostCreateForm problems={problems} />
+          <ForumPostCreateForm
+            problems={problems}
+            selectedProblemId={selectedProblemId}
+          />
         </section>
       </div>
     </main>

@@ -1,3 +1,5 @@
+import { BrandLogo } from "@/components/brand/brand-logo";
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -8,7 +10,7 @@ import { prisma } from "@/lib/db/prisma";
 
 export const metadata: Metadata = {
   title: "Log tutoring | HuDe",
-  description: "Record tutoring assistance for a HuDe student.",
+  description: "Record tutoring assistance and prepare to submit your log sheet.",
 };
 
 export const instant = false;
@@ -56,10 +58,7 @@ export default async function NewContributionPage() {
             href="/dashboard"
             className="flex items-center gap-3 rounded-lg focus:outline-none focus:ring-4 focus:ring-indigo-100"
           >
-            <span className="flex size-10 items-center justify-center rounded-xl bg-indigo-600 text-lg font-bold text-white">
-              H
-            </span>
-            <span className="text-xl font-semibold">HuDe</span>
+            <BrandLogo />
           </Link>
           <Link
             href="/dashboard"
@@ -79,8 +78,9 @@ export default async function NewContributionPage() {
             Log tutoring assistance
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-zinc-600">
-            Record who you helped and what you worked on. The student or an
-            authorized reviewer can verify the log later.
+            Record who you helped and what you worked on. HuDe does not approve
+            contribution logs; send your official log sheet directly to your
+            supervisor. Only IDC may approve it.
           </p>
         </section>
 

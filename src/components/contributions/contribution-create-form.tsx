@@ -34,11 +34,13 @@ export function ContributionCreateForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
   const [success, setSuccess] = useState(false);
+  const [downloadMonth, setDownloadMonth] = useState<string>();
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(undefined);
     setSuccess(false);
+    setDownloadMonth(undefined);
 
     const form = event.currentTarget;
     const studentId =
@@ -61,7 +63,9 @@ export function ContributionCreateForm({
     const payload = {
       studentId,
       ...(problemId ? { problemId } : {}),
-      durationMinutes: Number(formData.get("durationMinutes")),
+      sessionDate: String(formData.get("sessionDate") ?? ""),
+      timeIn: String(formData.get("timeIn") ?? ""),
+      timeOut: String(formData.get("timeOut") ?? ""),
       summary: String(formData.get("summary") ?? ""),
       ...(proof ? { proof } : {}),
     };
@@ -82,6 +86,7 @@ export function ContributionCreateForm({
       form.reset();
       setStudentChoice(students.length === 0 ? manualStudentOption : "");
       setManualStudentId("");
+      setDownloadMonth(payload.sessionDate.slice(0, 7));
       setSuccess(true);
     } catch (reason) {
       console.error("Contribution creation request failed", reason);
@@ -172,32 +177,72 @@ export function ContributionCreateForm({
         </select>
       </div>
 
-      <div className="max-w-xs">
-        <label
-          htmlFor="durationMinutes"
-          className="block text-sm font-medium text-zinc-900"
-        >
-          Time spent
-        </label>
-        <div className="mt-2 flex items-center gap-3">
-          <input
-            id="durationMinutes"
-            name="durationMinutes"
-            type="number"
-            required
-            min={5}
-            max={480}
-            step={1}
-            defaultValue={30}
-            disabled={pending}
-            className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 disabled:opacity-60"
-          />
-          <span className="shrink-0 text-sm text-zinc-500">minutes</span>
-        </div>
-        <p className="mt-2 text-sm text-zinc-500">
-          Enter between 5 minutes and 8 hours.
+      <fieldset className="space-y-3">
+        <legend className="block text-sm font-medium text-zinc-900">
+          Tutoring date and hours
+        </legend>
+        <p className="text-sm text-zinc-600">
+          IDC hours may only be logged Monday to Friday, between 08:00 and
+          17:00 South African time. HuDe calculates the duration from your
+          start and end times.
         </p>
-      </div>
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div>
+            <label
+              htmlFor="sessionDate"
+              className="block text-sm font-medium text-zinc-900"
+            >
+              Date
+            </label>
+            <input
+              id="sessionDate"
+              name="sessionDate"
+              type="date"
+              required
+              disabled={pending}
+              className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 disabled:opacity-60"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="timeIn"
+              className="block text-sm font-medium text-zinc-900"
+            >
+              Time in
+            </label>
+            <input
+              id="timeIn"
+              name="timeIn"
+              type="time"
+              min="08:00"
+              max="16:55"
+              step={60}
+              required
+              disabled={pending}
+              className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 disabled:opacity-60"
+            />
+          </div>
+          <div>
+            <label
+              htmlFor="timeOut"
+              className="block text-sm font-medium text-zinc-900"
+            >
+              Time out
+            </label>
+            <input
+              id="timeOut"
+              name="timeOut"
+              type="time"
+              min="08:05"
+              max="17:00"
+              step={60}
+              required
+              disabled={pending}
+              className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-4 py-3 text-base text-zinc-950 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-100 disabled:opacity-60"
+            />
+          </div>
+        </div>
+      </fieldset>
 
       <div>
         <label
@@ -254,13 +299,24 @@ export function ContributionCreateForm({
       ) : null}
 
       {success ? (
-        <p
+        <div
           role="status"
           aria-live="polite"
           className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
         >
-          Tutoring log submitted as pending. It is now awaiting verification.
-        </p>
+          <p>
+            Tutoring log saved. Send your official log sheet directly to your
+            supervisor for IDC approval.
+          </p>
+          {downloadMonth ? (
+            <a
+              href={`/api/contributions/sheet?month=${encodeURIComponent(downloadMonth)}`}
+              className="mt-2 inline-flex font-semibold underline underline-offset-2"
+            >
+              Download the updated monthly Word sheet
+            </a>
+          ) : null}
+        </div>
       ) : null}
 
       <button
@@ -268,7 +324,7 @@ export function ContributionCreateForm({
         disabled={pending}
         className="w-full rounded-lg bg-indigo-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-200 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:min-w-56"
       >
-        {pending ? "Submitting log…" : "Submit for verification"}
+        {pending ? "Saving log…" : "Save tutoring log"}
       </button>
     </form>
   );
